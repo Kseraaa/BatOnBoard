@@ -46,6 +46,10 @@ export interface LobbyPickProps {
 
 export interface GameSettingsProps {
   options: unknown;
+  /** จำนวนผู้เล่นในล็อบบี้ตอนนี้ (ไม่รวมผู้ดำเนินเกม) — ใช้แสดงตัวอย่าง เช่น ชุดไพ่ตามจำนวนคน */
+  playerCount?: number;
+  /** คนในห้องตอนนี้ — ใช้ในตั้งค่าที่ต้องเลือกผู้เล่น เช่น ผู้ดำเนินเกม */
+  players?: { id: string; name: string; bot: boolean; host: boolean }[];
   locale: Locale;
   editable: boolean;
   onChange(options: unknown): void;
@@ -77,6 +81,8 @@ export interface GameClient {
    * server ตัดสินจริงเสมอ ฟังก์ชันนี้มีไว้แสดงจำนวนในล็อบบี้ให้ตรงเท่านั้น
    */
   hostModerates?(options: unknown): boolean;
+  /** ตรงกับ `GameDefinition.moderatorFor`: ผู้เล่นที่ถูกเลือกเป็นผู้ดำเนินเกม (null = host) ใช้แสดงป้ายในล็อบบี้ */
+  moderatorFor?(options: unknown): string | null;
   Screen: ComponentType<GameScreenProps>;
   /** ตัวเลือกส่วนตัวในล็อบบี้ ตรงกับ `GameDefinition.lobbyPick` */
   LobbyPick?: ComponentType<LobbyPickProps>;

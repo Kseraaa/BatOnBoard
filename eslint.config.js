@@ -115,7 +115,12 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@batonboard/spyfall*', '@batonboard/boss*', '@batonboard/poets*'],
+              group: [
+                '@batonboard/spyfall*',
+                '@batonboard/boss*',
+                '@batonboard/poets*',
+                '@batonboard/werewolf*',
+              ],
               message: 'engine และ rooms ห้ามรู้จักเกมใดเกมหนึ่ง',
             },
           ],

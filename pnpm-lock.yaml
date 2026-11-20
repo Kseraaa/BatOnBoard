@@ -62,6 +62,9 @@ importers:
       '@batonboard/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@batonboard/werewolf':
+        specifier: workspace:*
+        version: link:../../packages/games/werewolf
       '@upstash/redis':
         specifier: ^1.39.0
         version: 1.39.0
@@ -163,6 +166,25 @@ importers:
         version: 19.3.1
 
   packages/games/spyfall:
+    dependencies:
+      '@batonboard/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@batonboard/ui':
+        specifier: workspace:*
+        version: link:../../ui
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/games/werewolf:
     dependencies:
       '@batonboard/engine':
         specifier: workspace:*

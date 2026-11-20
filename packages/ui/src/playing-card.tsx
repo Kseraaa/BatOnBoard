@@ -57,12 +57,15 @@ export interface CardBackProps {
   className?: string;
 }
 
-/** หลังไพ่: ลายตาราง + ลายกลาง เหมือนกันทุกใบ */
+/**
+ * หลังไพ่: ลายตาราง + ลายกลาง เหมือนกันทุกใบ
+ * สีมาจาก CSS variable `--card-back` / `--card-back-ink` (ไม่ตั้ง = ม่วงคราม) เกมตั้งที่ wrapper ได้
+ */
 export function CardBack({ emblem, label, hint, className }: CardBackProps) {
   return (
     <div
       className={cn(
-        'relative h-full overflow-hidden rounded-2xl border border-black/20 bg-[oklch(0.32_0.07_275)] p-2.5 text-[oklch(0.9_0.05_275)] shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]',
+        'relative h-full overflow-hidden rounded-2xl border border-black/20 bg-[var(--card-back,oklch(0.32_0.07_275))] p-2.5 text-[var(--card-back-ink,oklch(0.9_0.05_275))] shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]',
         className,
       )}
     >
@@ -70,7 +73,7 @@ export function CardBack({ emblem, label, hint, className }: CardBackProps) {
         <span className="font-mono text-[0.65rem] uppercase tracking-[0.3em] opacity-80">
           {label}
         </span>
-        <div className="grid aspect-square w-2/5 place-items-center rounded-full border-2 border-current/40 bg-[oklch(0.32_0.07_275)] p-[8%]">
+        <div className="grid aspect-square w-2/5 place-items-center rounded-full border-2 border-current/40 bg-[var(--card-back,oklch(0.32_0.07_275))] p-[8%]">
           {emblem}
         </div>
         <span className="text-sm leading-snug">{hint}</span>

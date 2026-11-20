@@ -24,10 +24,7 @@ export function startGame<S, A, V, O>(
   if (!options.success) {
     return { ok: false, error: EngineError.InvalidOptions };
   }
-  const moderator =
-    host !== undefined && players.includes(host) && game.hostModerates?.(options.data) === true
-      ? host
-      : null;
+  const moderator = pickModerator(game, options.data, players, host);
   const playing = players.filter((p) => p !== moderator);
   if (playing.length < game.minPlayers) {
     return { ok: false, error: EngineError.TooFewPlayers };
@@ -172,4 +169,17 @@ export function viewsFor<S, A, V, O>(
   viewers: readonly PlayerId[],
 ): Map<PlayerId, V> {
   return new Map(viewers.map((viewer) => [viewer, game.playerView(state, viewer)]));
+}
+
+/** ผู้ดำเนินเกม: คนที่เกมเลือก (`moderatorFor`) ถ้ายังอยู่ในห้อง ไม่งั้น host */
+function pickModerator<S, A, V, O>(
+  game: GameDefinition<S, A, V, O>,
+  options: O,
+  players: readonly PlayerId[],
+  host: PlayerId | undefined,
+): PlayerId | null {
+  if (game.hostModerates?.(options) !== true) return null;
+  const chosen = game.moderatorFor?.(options) ?? null;
+  if (chosen !== null && players.includes(chosen)) return chosen;
+  return host !== undefined && players.includes(host) ? host : null;
 }

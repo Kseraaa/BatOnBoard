@@ -12,6 +12,7 @@ const config: NextConfig = {
     '@batonboard/protocol',
     '@batonboard/spyfall',
     '@batonboard/ui',
+    '@batonboard/werewolf',
   ],
   turbopack: {
     root: path.join(import.meta.dirname, '../..'),

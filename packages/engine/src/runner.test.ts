@@ -68,6 +68,20 @@ describe('startGame', () => {
     const plain = startGame(secretGame, ['ann', 'b', 'c'], undefined, createRng(1), T0, 'ann');
     expect(plain.ok && plain.value.players).toEqual(['ann', 'b', 'c']);
     expect(roomCapacity(moderated, undefined)).toBe(5);
+
+    // moderatorFor: host เลือกคนอื่นเป็นผู้ดำเนินเกม — คนนั้นไม่อยู่แล้ว = host
+    const chosen = { ...moderated, moderatorFor: () => 'c' };
+    const byC = startGame(chosen, five, undefined, createRng(1), T0, 'ann');
+    expect(byC.ok && byC.value.players).toEqual(['ann', 'b', 'd', 'e']);
+    const gone = startGame(
+      { ...moderated, moderatorFor: () => 'zz' },
+      five,
+      undefined,
+      createRng(1),
+      T0,
+      'ann',
+    );
+    expect(gone.ok && gone.value.players).toEqual(['b', 'c', 'd', 'e']);
     expect(roomCapacity(secretGame, undefined)).toBe(4);
   });
 

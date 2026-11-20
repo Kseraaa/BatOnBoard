@@ -31,8 +31,14 @@ export function Lobby({ room, me, game, onLeave }: LobbyProps) {
   const isHost = room.hostId === me;
   const minPlayers = game?.minPlayers ?? 1;
   const maxPlayers = game?.maxPlayers ?? room.players.length;
-  // host ที่ดำเนินเกม (ไม่ได้เล่น) ไม่นับเป็นผู้เล่น
+  // ผู้ดำเนินเกม (ไม่ได้เล่น) ไม่นับเป็นผู้เล่น — host หรือคนที่เกมให้ host เลือก (server ตัดสินจริง)
   const moderated = game?.hostModerates?.(room.options) === true;
+  const chosen = moderated ? (game?.moderatorFor?.(room.options) ?? null) : null;
+  const moderatorId = !moderated
+    ? null
+    : chosen !== null && room.players.some((p) => p.id === chosen)
+      ? chosen
+      : room.hostId;
   const playing = room.players.length - (moderated ? 1 : 0);
   const enough = playing >= minPlayers;
   const gameName = game?.displayName[locale] ?? room.gameId;
@@ -97,8 +103,9 @@ export function Lobby({ room, me, game, onLeave }: LobbyProps) {
               </span>
               <span className="flex-1 truncate font-semibold">{p.name}</span>
               {p.bot && <Badge variant="outline">🤖 {t.room.bot}</Badge>}
-              {p.id === room.hostId && (
-                <Badge variant="secondary">{moderated ? t.room.moderator : t.room.host}</Badge>
+              {p.id === moderatorId && <Badge variant="secondary">{t.room.moderator}</Badge>}
+              {p.id === room.hostId && p.id !== moderatorId && (
+                <Badge variant="secondary">{t.room.host}</Badge>
               )}
               {p.id === me && <Badge variant="outline">{t.room.you}</Badge>}
               {!p.online && <Badge variant="outline">{t.room.offline}</Badge>}
@@ -159,6 +166,13 @@ export function Lobby({ room, me, game, onLeave }: LobbyProps) {
           <CardTitle className="mb-3 text-base">{t.room.settings}</CardTitle>
           <game.Settings
             options={room.options}
+            playerCount={playing}
+            players={room.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              bot: p.bot,
+              host: p.id === room.hostId,
+            }))}
             locale={locale}
             editable={isHost}
             onChange={(options) => void run(client.updateSettings(options))}

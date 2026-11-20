@@ -6,6 +6,7 @@ import type { IdSource, RoomStore } from '@batonboard/rooms';
 import { boss } from '@batonboard/boss';
 import { poets } from '@batonboard/poets';
 import { spyfall } from '@batonboard/spyfall';
+import { werewolf } from '@batonboard/werewolf';
 import { UpstashRoomStore } from './upstash-store';
 
 /**
@@ -17,6 +18,7 @@ function createGameRegistry() {
   registry.register(spyfall);
   registry.register(boss);
   registry.register(poets);
+  registry.register(werewolf);
   return registry;
 }
 

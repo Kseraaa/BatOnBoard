@@ -17,6 +17,7 @@
     "@batonboard/rooms": "workspace:*",
     "@batonboard/spyfall": "workspace:*",
     "@batonboard/ui": "workspace:*",
+    "@batonboard/werewolf": "workspace:*",
     "@upstash/redis": "^1.39.0",
     "next": "^16.4.2",
     "react": "^19.3.1",

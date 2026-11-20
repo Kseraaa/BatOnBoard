@@ -18,7 +18,7 @@ export interface ActionContext {
 
 /** ข้อมูลระดับห้องตอนเริ่มเกม */
 export interface SetupContext {
-  /** host ที่ไม่ได้ร่วมเล่นแต่ดำเนินเกม (ดู `hostModerates`) — null = host เล่นด้วย */
+  /** ผู้ดำเนินเกมที่ไม่ได้ร่วมเล่น (ดู `hostModerates` / `moderatorFor`) — null = ทุกคนเล่น */
   moderator: PlayerId | null;
   /**
    * ตัวเลือกของผู้เล่นแต่ละคนจากล็อบบี้ (ดู `lobbyPick`) ผ่าน schema แล้ว ไม่ซ้ำกันถ้า `unique`
@@ -68,6 +68,11 @@ export interface GameDefinition<State, Action, View, Options = unknown> {
    * เกมเป็นคนตัดสินว่า host เห็นอะไรผ่าน playerView และทำ action ไหนได้ผ่าน validate
    */
   hostModerates?(options: Options): boolean;
+  /**
+   * ใช้คู่กับ `hostModerates`: ให้ผู้เล่นคนอื่นที่ host เลือกเป็นผู้ดำเนินเกมแทน host
+   * คืน id ผู้เล่น — ไม่มี method นี้ คืน null หรือคนนั้นไม่อยู่ในห้องแล้ว = host ดำเนินเกม
+   */
+  moderatorFor?(options: Options): PlayerId | null;
   /** ผู้เล่นเลือกค่าส่วนตัวในล็อบบี้ได้ (ส่งเข้า `setup` ทาง `ctx.picks`) ไม่มี = ไม่มีให้เลือก */
   lobbyPick?: LobbyPick;
   /**
