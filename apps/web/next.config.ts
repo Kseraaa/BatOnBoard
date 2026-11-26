@@ -16,6 +16,10 @@ const config: NextConfig = {
   turbopack: {
     root: path.join(import.meta.dirname, '../..'),
   },
+  experimental: {
+    // รับการอัปเกรดแบบ security patch จาก `next upgrade --agent=security`
+    agentUpgrade: 'security',
+  },
 };
 
 export default config;
