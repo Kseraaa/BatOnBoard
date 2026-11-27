@@ -12,6 +12,10 @@ export const MAX_NIGHT_MS = 3 * 60_000;
 
 /** เวลาโหวตแต่ละรอบ — ไม่โหวต = งดออกเสียง */
 export const VOTE_MS = 60_000;
+/** คนที่ขึ้นแท่นแก้ตัว ก่อนโหวตยืนยัน (host/ผู้ดำเนินเกมข้ามได้) */
+export const DEFENSE_MS = 45_000;
+/** โหวตยืนยันประหาร — ไม่โหวต = ไม่ประหาร */
+export const TRIAL_MS = 45_000;
 /** แม่มดตัดสินใจหลังรู้ว่าใครถูกกัด */
 export const WITCH_MS = 30_000;
 /** นายพรานเล็งก่อนตาย */
@@ -34,6 +38,10 @@ export const WerewolfError = {
   CannotVoteSelf: 'cannot-vote-self',
   AlreadyVoted: 'already-voted',
   NotHost: 'not-host',
+  OnTrial: 'on-trial',
+  Banished: 'banished',
+  Pacifist: 'pacifist',
+  Idiot: 'idiot',
   NotEnoughPlayers: 'not-enough-players',
 } as const;
 

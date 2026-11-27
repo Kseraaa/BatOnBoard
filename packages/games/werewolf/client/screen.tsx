@@ -21,11 +21,19 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import type { PlayerId } from '@batonboard/engine';
 import { balanceOf, ROLE_IDS, ROLES } from '../rules/roles';
 import type { RoleId } from '../rules/roles';
-import type { GameEvent, Prompt, VoteRound, WerewolfAction, WerewolfView } from '../rules/types';
+import type {
+  GameEvent,
+  Inspection,
+  Prompt,
+  VoteRound,
+  WerewolfAction,
+  WerewolfView,
+} from '../rules/types';
 import { WEREWOLF_ICON } from './icon';
 import { aliveIds, champions, latestNews, standings, tally } from './logic';
 import { ROLE_EMOJI, werewolfMessages } from './messages';
 import type { WerewolfMessages } from './messages';
+import { Announcer } from './announcer';
 import { Balance } from './settings';
 import { skyFor, useSkyTheme } from './sky-theme';
 
@@ -95,6 +103,23 @@ export function WerewolfScreen(props: GameScreenProps) {
             👻 {m.ghost}
           </p>
         )}
+        {view.silenced === view.me && view.phase !== 'over' && view.phase !== 'night' && (
+          <p
+            className="rounded-xl bg-destructive/15 px-3 py-2 text-center text-sm font-semibold text-destructive"
+            data-testid="silenced"
+          >
+            {m.vote.silenced}
+          </p>
+        )}
+        {view.banished === view.me && view.phase !== 'over' && view.phase !== 'night' && (
+          <p
+            className="rounded-xl bg-destructive/15 px-3 py-2 text-center text-sm font-semibold text-destructive"
+            data-testid="banished"
+          >
+            {m.vote.banished}
+          </p>
+        )}
+        <Announcer view={view} m={m} nameOf={nameOf} />
 
         {view.phase === 'over' ? (
           <Reveal ctx={ctx} />
@@ -107,6 +132,15 @@ export function WerewolfScreen(props: GameScreenProps) {
             {view.phase === 'day' && <StartVote ctx={ctx} />}
             {view.phase === 'voting' && <VotePanel ctx={ctx} />}
             {view.phase === 'voting' && view.voteRounds.at(-1) && (
+              <VoteResults
+                ctx={ctx}
+                round={view.voteRounds.at(-1) as VoteRound}
+                index={view.voteRounds.length}
+              />
+            )}
+            {view.phase === 'defense' && <DefensePanel ctx={ctx} />}
+            {view.phase === 'trial' && <TrialPanel ctx={ctx} />}
+            {(view.phase === 'defense' || view.phase === 'trial') && view.voteRounds.at(-1) && (
               <VoteResults
                 ctx={ctx}
                 round={view.voteRounds.at(-1) as VoteRound}
@@ -432,6 +466,28 @@ function NightPanel({ ctx }: { ctx: Ctx }) {
   }
 }
 
+/** ผลการส่องเป็นข้อความ (ผู้หยั่งรู้ ศิษย์ ญาณทิพย์ เทพผู้รู้แจ้ง นางปีศาจ) */
+function inspectionText(ctx: Ctx, i: Inspection): string {
+  const n = ctx.m.nightPanel;
+  const name = ctx.nameOf(i.target);
+  switch (i.kind) {
+    case 'wolf':
+      return n.seerResult(name, i.yes);
+    case 'special':
+      return n.auraResult(name, i.yes);
+    case 'role':
+      return n.mysticResult(
+        name,
+        i.role ? `${ROLE_EMOJI[i.role]} ${ctx.m.roles[i.role].name}` : '?',
+      );
+    case 'seer':
+      return n.sorceryResult(name, i.yes);
+  }
+}
+
+/** ผลที่ควรเตือน (เจอหมาป่า / เจอผู้หยั่งรู้) */
+const alarming = (i: Inspection) => (i.kind === 'wolf' || i.kind === 'seer') && i.yes;
+
 function ActPanel({ ctx, prompt }: { ctx: Ctx; prompt: Extract<Prompt, { kind: 'night' }> }) {
   const { view, m } = ctx;
   const you = view.you;
@@ -439,6 +495,15 @@ function ActPanel({ ctx, prompt }: { ctx: Ctx; prompt: Extract<Prompt, { kind: '
   const n = m.nightPanel;
   if (you.role === 'spectator' || you.role === 'moderator') return null;
   const tonight = you.inspections.filter((i) => i.day === view.day);
+  // ฝูงป่วย (กัดผู้ป่วยติดเชื้อ) หรือลูกหมาป่าตาย — บอกเฉพาะหมาป่า
+  const wolfNote =
+    you.pack === null
+      ? null
+      : prompt.action === 'dream' && ROLES[you.role].night === 'kill'
+        ? n.sick
+        : view.players.some((p) => p.role === 'wolfcub' && !p.alive)
+          ? n.rage
+          : null;
   const packMarks = Object.fromEntries(
     (you.pack ?? [])
       .filter((w) => w.id !== view.me && w.acted && w.target)
@@ -451,7 +516,7 @@ function ActPanel({ ctx, prompt }: { ctx: Ctx; prompt: Extract<Prompt, { kind: '
       tone="border-primary"
       data-testid="night-panel"
     >
-      {prompt.acted ? (
+      {prompt.acted && !prompt.canChange ? (
         <div className="space-y-2 text-center">
           <p className="text-lg font-semibold" data-testid="night-done">
             🌙 {n.done}
@@ -463,17 +528,36 @@ function ActPanel({ ctx, prompt }: { ctx: Ctx; prompt: Extract<Prompt, { kind: '
             <p
               key={i.target}
               data-testid="seer-result"
+              data-kind={i.kind}
               className={cn(
                 'rounded-xl px-3 py-2 text-lg font-bold animate-stamp motion-reduce:animate-none',
-                i.wolf ? 'bg-destructive/15 text-destructive' : 'bg-success/15 text-success',
+                alarming(i) ? 'bg-destructive/15 text-destructive' : 'bg-success/15 text-success',
               )}
             >
-              🔮 {n.seerResult(ctx.nameOf(i.target), i.wolf)}
+              🔮 {inspectionText(ctx, i)}
             </p>
           ))}
         </div>
       ) : (
         <>
+          {wolfNote && (
+            <p className="mb-2 rounded-xl bg-destructive/15 px-3 py-2 text-sm font-semibold text-destructive">
+              {wolfNote}
+            </p>
+          )}
+          {prompt.canChange && (
+            <p
+              className="mb-2 rounded-xl bg-primary/15 px-3 py-2 text-sm font-semibold"
+              data-testid="pack-disagree"
+            >
+              {(you.pack ?? []).every((w) => w.acted) ? n.packDisagree : n.packWaitFor}
+              {prompt.chosen !== undefined && (
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {prompt.chosen ? n.chose(ctx.nameOf(prompt.chosen)) : n.skipped}
+                </span>
+              )}
+            </p>
+          )}
           <CardTitle className="mb-1">{n.titles[prompt.action]}</CardTitle>
           <p className="mb-3 text-xs text-muted-foreground">{n.helps[prompt.action]}</p>
           {choice ? (
@@ -505,15 +589,15 @@ function ActPanel({ ctx, prompt }: { ctx: Ctx; prompt: Extract<Prompt, { kind: '
         </>
       )}
       {you.pack && <PackStatus ctx={ctx} pack={you.pack} />}
-      {you.role === 'seer' && you.inspections.length > 0 && (
+      {you.inspections.length > 0 && (
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-semibold">{n.inspections}</summary>
           <ul className="mt-2 space-y-1">
             {you.inspections.map((i) => (
               <li key={`${i.day}-${i.target}`} className="flex justify-between gap-2">
                 <span>{m.night(i.day)}</span>
-                <span className={i.wolf ? 'text-destructive' : 'text-success'}>
-                  {n.seerResult(ctx.nameOf(i.target), i.wolf)}
+                <span className={alarming(i) ? 'text-destructive' : 'text-success'}>
+                  {inspectionText(ctx, i)}
                 </span>
               </li>
             ))}
@@ -707,8 +791,14 @@ function eventText(ctx: Ctx, e: GameEvent): string {
       return e.died.length === 0
         ? m.news.nobody
         : `${m.news.died}: ${e.died.map(nameOf).join(', ')}`;
+    case 'silenced':
+      return m.news.silenced(nameOf(e.target));
+    case 'nominated':
+      return e.target ? m.news.nominated(nameOf(e.target)) : m.news.noNominee;
     case 'lynch':
-      return e.target ? m.news.lynched(nameOf(e.target)) : m.news.noLynch;
+      return `${m.news.lynched(nameOf(e.target))} ${m.news.tally(e.yes, e.total)}`;
+    case 'spared':
+      return `${m.news.spared(nameOf(e.target))} ${m.news.tally(e.yes, e.total)}`;
     case 'prince':
       return m.news.prince(nameOf(e.target));
     case 'shot':
@@ -717,6 +807,10 @@ function eventText(ctx: Ctx, e: GameEvent): string {
       return m.news.heartbreak(nameOf(e.target));
     case 'left':
       return m.news.left(nameOf(e.target));
+    case 'banished':
+      return m.news.banished(nameOf(e.target));
+    case 'blessed':
+      return m.news.blessed(nameOf(e.target));
   }
 }
 
@@ -751,6 +845,7 @@ function News({ ctx }: { ctx: Ctx }) {
           ))}
         </ul>
       )}
+      {view.lastTrial && view.phase !== 'trial' && <TrialBallots ctx={ctx} />}
     </Panel>
   );
 }
@@ -857,7 +952,9 @@ function VotePanel({ ctx }: { ctx: Ctx }) {
   const alive = new Set(aliveIds(view));
   const targets = vote.candidates.filter((c) => c !== view.me && alive.has(c));
   const revote = vote.round > 1;
-  const canVote = you.role !== 'spectator' && you.role !== 'moderator' && you.alive && !vote.iVoted;
+  const banished = view.banished === view.me;
+  const canVote =
+    you.role !== 'spectator' && you.role !== 'moderator' && you.alive && !banished && !vote.iVoted;
 
   let body: ReactNode;
   if (vote.iVoted) {
@@ -888,7 +985,7 @@ function VotePanel({ ctx }: { ctx: Ctx }) {
   } else {
     body = (
       <p className="py-2 text-center text-muted-foreground">
-        {you.role === 'moderator' ? m.moderator.noVote : m.vote.dead}
+        {you.role === 'moderator' ? m.moderator.noVote : banished ? m.vote.banished : m.vote.dead}
       </p>
     );
   }
@@ -900,7 +997,7 @@ function VotePanel({ ctx }: { ctx: Ctx }) {
         {revote ? m.vote.revoteHelp : m.vote.help}
       </p>
       <p className="mb-3 text-sm text-muted-foreground">
-        {m.vote.progress(vote.voted.length, alive.size)}
+        {m.vote.progress(vote.voted.length, vote.eligible)}
       </p>
       {body}
     </Panel>
@@ -922,6 +1019,19 @@ function VoteResults({ ctx, round, index }: { ctx: Ctx; round: VoteRound; index:
             <span className="font-mono text-sm">{m.vote.votes(votes)}</span>
           </li>
         ))}
+        {/* งด/ไม่โหวต นับเป็นฝ่ายไม่เสนอใคร — คะแนนสูงสุดต้องชนะแถวนี้ */}
+        <li
+          className="flex items-center gap-2 rounded-lg px-2 py-1 text-muted-foreground"
+          data-testid="vote-nobody"
+        >
+          <span aria-hidden className="grid size-6 place-items-center">
+            🤷
+          </span>
+          <span className="min-w-0 flex-1 truncate">{m.vote.nobody}</span>
+          <span className="font-mono text-sm">
+            {m.vote.votes(Object.values(round.ballots).filter((t) => t === null).length)}
+          </span>
+        </li>
       </ul>
       <div className="grid grid-cols-4 gap-2">
         {entries.map(([id, target], i) => (
@@ -966,11 +1076,175 @@ function VoteResults({ ctx, round, index }: { ctx: Ctx; round: VoteRound; index:
   );
 }
 
+/** คนบนแท่นแก้ตัว — host/ผู้ดำเนินเกมกดเริ่มโหวตยืนยันก่อนหมดเวลาได้ */
+function DefensePanel({ ctx }: { ctx: Ctx }) {
+  const { view, m } = ctx;
+  const [asking, setAsking] = useState(false);
+  const trial = view.trial;
+  if (!trial) return null;
+  const name = ctx.nameOf(trial.target);
+  return (
+    <Panel label={m.phase.defense} tone="border-destructive" data-testid="defense-panel">
+      <OnStand ctx={ctx} target={trial.target} />
+      <CardTitle className="mb-1 text-center">{m.defense.title(name)}</CardTitle>
+      <p className="mb-3 text-center text-sm text-muted-foreground">
+        {trial.target === view.me ? m.defense.you : m.defense.help}
+      </p>
+      {ctx.canControl &&
+        (asking ? (
+          <Confirm
+            ctx={ctx}
+            text={m.defense.skipConfirm}
+            onConfirm={() => {
+              setAsking(false);
+              void ctx.send({ type: 'START_VOTE' });
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        ) : (
+          <Button block variant="secondary" disabled={ctx.busy} onClick={() => setAsking(true)}>
+            {m.defense.skip}
+          </Button>
+        ))}
+    </Panel>
+  );
+}
+
+/** โหวตยืนยัน: ประหาร / ไม่ประหาร (ยืนยันอีกครั้งก่อนส่ง) */
+function TrialPanel({ ctx }: { ctx: Ctx }) {
+  const { view, m } = ctx;
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const trial = view.trial;
+  const you = view.you;
+  if (!trial) return null;
+  const name = ctx.nameOf(trial.target);
+  const need = Math.floor(trial.eligible / 2) + 1;
+  const banished = view.banished === view.me;
+  const canVote =
+    you.role !== 'spectator' &&
+    you.role !== 'moderator' &&
+    you.alive &&
+    !banished &&
+    trial.target !== view.me &&
+    !trial.iVoted;
+  const mustSpare = you.role === 'pacifist';
+  const mustKill = you.role === 'idiot';
+
+  let body: ReactNode;
+  if (trial.iVoted) {
+    body = <p className="py-2 text-center font-semibold">{m.trial.voted(trial.myVote === true)}</p>;
+  } else if (canVote) {
+    body =
+      choice === null ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            size="lg"
+            variant="destructive"
+            disabled={ctx.busy || mustSpare}
+            onClick={() => setChoice(true)}
+          >
+            ⚰️ {m.trial.kill}
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={ctx.busy || mustKill}
+            onClick={() => setChoice(false)}
+          >
+            🕊️ {m.trial.spare}
+          </Button>
+        </div>
+      ) : (
+        <Confirm
+          ctx={ctx}
+          text={choice ? m.trial.confirmKill(name) : m.trial.confirmSpare(name)}
+          onConfirm={() => {
+            const kill = choice;
+            setChoice(null);
+            void ctx.send({ type: 'TRIAL', kill });
+          }}
+          onCancel={() => setChoice(null)}
+        />
+      );
+  } else {
+    body = (
+      <p className="py-2 text-center text-muted-foreground">
+        {you.role === 'moderator'
+          ? m.moderator.noVote
+          : trial.target === view.me
+            ? m.trial.onStand
+            : banished
+              ? m.vote.banished
+              : m.vote.dead}
+      </p>
+    );
+  }
+
+  return (
+    <Panel label={m.phase.trial} tone="border-destructive" data-testid="trial-panel">
+      <OnStand ctx={ctx} target={trial.target} />
+      <CardTitle className="mb-1 text-center">{m.trial.title(name)}</CardTitle>
+      <p className="mb-1 text-center text-xs text-muted-foreground">{m.trial.help(need)}</p>
+      <p className="mb-3 text-center text-sm text-muted-foreground">
+        {m.vote.progress(trial.voted.length, trial.eligible)}
+      </p>
+      {body}
+    </Panel>
+  );
+}
+
+/** คนบนแท่น: อวตารใหญ่บนแท่นไม้ */
+function OnStand({ ctx, target }: { ctx: Ctx; target: PlayerId }) {
+  return (
+    <div className="mb-3 flex flex-col items-center" data-testid="on-stand">
+      <div className="animate-rise motion-reduce:animate-none">
+        <PixelAvatar
+          name={ctx.nameOf(target)}
+          className="size-16 rounded-xl ring-2 ring-destructive"
+        />
+      </div>
+      <div aria-hidden className="-mt-1 h-3 w-24 rounded-md bg-[oklch(0.45_0.08_55)] shadow-md" />
+      <div aria-hidden className="h-4 w-16 bg-[oklch(0.38_0.07_55)]" />
+    </div>
+  );
+}
+
+/** บัตรโหวตยืนยันที่ปิดแล้ว: ใครโหวตประหาร/ไม่ประหาร */
+function TrialBallots({ ctx }: { ctx: Ctx }) {
+  const { view, m } = ctx;
+  const last = view.lastTrial;
+  if (!last) return null;
+  return (
+    <div className="mt-3 rounded-xl bg-muted/60 p-2 text-sm" data-testid="trial-ballots">
+      <p className="mb-1 text-center font-semibold">{m.trial.result}</p>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+        {Object.entries(last.ballots).map(([id, kill]) => (
+          <li key={id} className="flex justify-between gap-2">
+            <span className="truncate">{ctx.nameOf(id)}</span>
+            <span
+              className={cn(
+                'shrink-0 text-xs font-semibold',
+                kill === true ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {kill === true
+                ? `⚰️ ${m.trial.kill}`
+                : kill === false
+                  ? `🕊️ ${m.trial.spare}`
+                  : m.trial.none}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // ---------- รายชื่อ ไพ่ในเกม และบันทึก ----------
 
 function PlayerList({ ctx, players }: { ctx: Ctx; players: PlayerInfo[] }) {
   const { view, m } = ctx;
-  const voted = view.vote?.voted ?? [];
+  const voted = view.vote?.voted ?? view.trial?.voted ?? [];
   const you = view.you;
   const lovers = you.role !== 'spectator' && you.role !== 'moderator' ? you.lovers : null;
   return (
@@ -1002,6 +1276,9 @@ function PlayerList({ ctx, players }: { ctx: Ctx; players: PlayerInfo[] }) {
                     <span className="ml-1 text-xs text-muted-foreground">({m.you})</span>
                   )}
                   {lovers?.includes(p.id) && <span className="ml-1">💘</span>}
+                  {view.trial?.target === p.id && <span className="ml-1">⚖️</span>}
+                  {view.silenced === p.id && <span className="ml-1">🤐</span>}
+                  {view.banished === p.id && <span className="ml-1">🏚️</span>}
                 </span>
                 {p.cause && (
                   <span className="block text-xs text-muted-foreground">

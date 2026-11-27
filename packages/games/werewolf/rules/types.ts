@@ -2,10 +2,12 @@ import type { PlayerId } from '@batonboard/engine';
 import type { NightAction, RoleCounts, RoleId, Team } from './roles';
 
 /**
- * night (ทุกคนกดพร้อมกัน) → witch (เฉพาะเมื่อแม่มดยังมีชีวิตและมียาเหลือ — view แสดงเป็น night)
- * → [hunter] → day (คุยกัน) → voting → [hunter] → night ถัดไป … → over
+ * เริ่มที่ day 1 (คุยกันก่อน) → voting (เสนอชื่อขึ้นแท่น) → defense (คนบนแท่นแก้ตัว)
+ * → trial (โหวตยืนยันประหาร) → [hunter] → night 1 (ทุกคนกดพร้อมกัน) → witch (ถ้าแม่มดยังมียา
+ * — view แสดงเป็น night) → [hunter] → day 2 … → over
+ * ไม่มีใครถูกเสนอชื่อ หรือโหวตยืนยันไม่ผ่าน = เข้ากลางคืนเลย
  */
-export type Phase = 'night' | 'witch' | 'hunter' | 'day' | 'voting' | 'over';
+export type Phase = 'night' | 'witch' | 'hunter' | 'day' | 'voting' | 'defense' | 'trial' | 'over';
 /** phase ที่ผู้เล่นเห็น — ช่วงแม่มดดูเหมือนกลางคืน */
 export type ViewPhase = Exclude<Phase, 'witch'>;
 
@@ -26,15 +28,26 @@ export interface WerewolfOptions {
 }
 
 /** สาเหตุการตาย — ของจริงเก็บใน state ส่วน view เห็นแค่ 'night' สำหรับตายตอนกลางคืน */
-export type DeathCause = 'wolves' | 'poison' | 'lynch' | 'shot' | 'heartbreak' | 'left';
+export type DeathCause =
+  'wolves' | 'poison' | 'sniped' | 'revealed' | 'lynch' | 'shot' | 'heartbreak' | 'left';
 export type PublicCause = 'night' | 'lynch' | 'shot' | 'heartbreak' | 'left';
 
 /** เหตุการณ์สาธารณะ เรียงตามเวลา (บันทึกหมู่บ้าน) */
 export type GameEvent =
   /** เช้าวันที่ day: คนที่ตายเมื่อคืน (ไม่บอกสาเหตุ) */
   | { type: 'dawn'; day: number; died: PlayerId[] }
-  /** ประหาร (target null = ไม่มีใครถูกประหาร) */
-  | { type: 'lynch'; day: number; target: PlayerId | null }
+  /** จอมเวทสาปใบ้: วันนี้คนนี้ห้ามพูด */
+  | { type: 'silenced'; day: number; target: PlayerId }
+  /** แม่หมอไล่ออกจากหมู่บ้าน: วันนี้คนนี้โหวตไม่ได้และขึ้นแท่นไม่ได้ */
+  | { type: 'banished'; day: number; target: PlayerId }
+  /** ถูกโหวตประหารแต่รอดเพราะพรของนักบวช */
+  | { type: 'blessed'; day: number; target: PlayerId }
+  /** ผลโหวตเสนอชื่อ: target ขึ้นแท่น — null = ไม่มีใครถูกเสนอ (คะแนนไม่ชนะเสียงงด) */
+  | { type: 'nominated'; day: number; target: PlayerId | null }
+  /** ผลโหวตยืนยัน: ประหาร */
+  | { type: 'lynch'; day: number; target: PlayerId; yes: number; total: number }
+  /** ผลโหวตยืนยัน: เสียงไม่พอ รอดจากแท่น */
+  | { type: 'spared'; day: number; target: PlayerId; yes: number; total: number }
   /** เจ้าชายถูกโหวต เปิดตัวแล้วรอด */
   | { type: 'prince'; day: number; target: PlayerId }
   | { type: 'shot'; day: number; by: PlayerId; target: PlayerId | null }
@@ -60,6 +73,18 @@ export interface VoteRound {
   ballots: Record<PlayerId, PlayerId | null>;
 }
 
+/** ผลการส่องของคนที่ส่อง (ผู้หยั่งรู้ ศิษย์ ญาณทิพย์ เทพผู้รู้แจ้ง นางปีศาจ) */
+export interface Inspection {
+  by: PlayerId;
+  day: number;
+  target: PlayerId;
+  /** wolf = หมาป่าไหม, special = มีพลังพิเศษไหม, role = บทบาทจริง, seer = เป็นผู้หยั่งรู้ไหม */
+  kind: 'wolf' | 'special' | 'role' | 'seer';
+  yes: boolean;
+  /** เฉพาะ kind role */
+  role: RoleId | null;
+}
+
 export interface Death {
   day: number;
   cause: DeathCause;
@@ -83,9 +108,9 @@ export interface WerewolfState {
   victim: PlayerId | null;
   lovers: [PlayerId, PlayerId] | null;
   potions: { heal: boolean; poison: boolean };
-  /** หมอปกป้องใครเมื่อคืนก่อน (ห้ามซ้ำสองคืนติด) */
+  /** บอดีการ์ดปกป้องใครเมื่อคืนก่อน (ห้ามซ้ำสองคืนติด) */
   lastProtected: PlayerId | null;
-  inspections: { day: number; target: PlayerId; wolf: boolean }[];
+  inspections: Inspection[];
   princeRevealed: boolean;
   /** นายพรานที่ต้องยิงก่อนไปต่อ */
   hunters: PlayerId[];
@@ -93,6 +118,27 @@ export interface WerewolfState {
   afterHunter: 'day' | 'night';
   voting: { candidates: PlayerId[]; ballots: Record<PlayerId, PlayerId | null> } | null;
   voteRounds: VoteRound[];
+  /** คนบนแท่น (ช่วง defense/trial) และบัตรโหวตยืนยัน (ลับจนปิด) true = ประหาร */
+  trial: { target: PlayerId; ballots: Record<PlayerId, boolean> } | null;
+  /** โหวตยืนยันครั้งล่าสุดของวันนี้ (ปิดแล้ว เปิดเผยได้) null ในบัตร = ไม่ได้โหวต */
+  lastTrial: { target: PlayerId; ballots: Record<PlayerId, boolean | null> } | null;
+  /** คนที่ถูกสาปใบ้ของวันนี้ (ห้ามพูด) */
+  silenced: PlayerId | null;
+  /** คนที่แม่หมอไล่ออกวันนี้ (โหวตไม่ได้ ขึ้นแท่นไม่ได้) */
+  banished: PlayerId | null;
+  /** คนที่นักบวชอวยพรไว้ (รอดการถูกกำจัดครั้งถัดไป) */
+  blessed: PlayerId | null;
+  priestUsed: boolean;
+  /** หนุ่มถึกที่ถูกกัด — ตายเช้าวันถัดไป */
+  wounded: PlayerId | null;
+  /** คืนนี้หมาป่ากัดไม่ได้ (กัดผู้ป่วยติดเชื้อเมื่อคืนก่อน) */
+  wolvesSick: boolean;
+  /** คืนนี้หมาป่ากัดได้ 2 คน (ลูกหมาป่าตาย) */
+  cubRage: boolean;
+  /** เหยื่อคนที่สองของหมาป่า (ลับ) */
+  extraVictim: PlayerId | null;
+  /** นายพราน (huntress)ใช้กระสุนแล้ว */
+  huntressUsed: boolean;
   events: GameEvent[];
   result: WerewolfResult | null;
   dayMs: number;
@@ -113,8 +159,10 @@ export type WerewolfAction =
   | { type: 'WITCH'; save: boolean; poison: PlayerId | null }
   | { type: 'SHOOT'; target: PlayerId | null }
   | { type: 'START_VOTE' }
-  /** null = ไม่ประหารใคร (งดออกเสียง) */
+  /** เสนอชื่อขึ้นแท่น null = งดออกเสียง (นับเป็นฝ่าย "ไม่เสนอใคร") */
   | { type: 'VOTE'; target: PlayerId | null }
+  /** โหวตยืนยัน: true = ประหารคนบนแท่น */
+  | { type: 'TRIAL'; kill: boolean }
   | { type: 'NEXT_ROUND' };
 
 /** สิ่งที่ผู้เล่นคนนี้ต้องทำตอนนี้ */
@@ -126,6 +174,8 @@ export type Prompt =
       acted: boolean;
       /** สิ่งที่กดไป (null = ข้าม) */
       chosen: PlayerId | null;
+      /** หมาป่า: ฝูงยังเลือกไม่ตรงกัน กดเปลี่ยนเป้าได้ */
+      canChange: boolean;
     }
   | { kind: 'cupid'; targets: PlayerId[]; chosen: [PlayerId, PlayerId] | null }
   | {
@@ -154,13 +204,13 @@ export type YouView =
       prompt: Prompt | null;
       /** คู่รัก — เห็นเฉพาะคู่รักเองและกามเทพ */
       lovers: [PlayerId, PlayerId] | null;
-      /** ผู้หยั่งรู้: ผลการส่องทั้งหมด */
-      inspections: { day: number; target: PlayerId; wolf: boolean }[];
+      /** ผลการส่องของตัวเองทั้งหมด */
+      inspections: Inspection[];
       /** หมาป่า: เพื่อนในฝูงกดใครเมื่อคืนนี้ */
       pack: { id: PlayerId; acted: boolean; target: PlayerId | null }[] | null;
       /** แม่มด: ยาที่เหลือ */
       potions: { heal: boolean; poison: boolean } | null;
-      /** หมอ: ปกป้องใครเมื่อคืนก่อน (คืนนี้ซ้ำไม่ได้) */
+      /** บอดีการ์ด: ปกป้องใครเมื่อคืนก่อน (คืนนี้ซ้ำไม่ได้) */
       lastProtected: PlayerId | null;
     }
   | {
@@ -185,6 +235,20 @@ export interface WerewolfView {
   nightProgress: { acted: number; total: number } | null;
   /** นายพรานที่กำลังเล็ง */
   hunter: PlayerId | null;
+  /** คนที่ถูกสาปใบ้วันนี้ */
+  silenced: PlayerId | null;
+  /** คนที่ถูกไล่ออกจากหมู่บ้านวันนี้ */
+  banished: PlayerId | null;
+  /** คนบนแท่น (defense/trial) และความคืบหน้าโหวตยืนยัน */
+  trial: {
+    target: PlayerId;
+    /** โหวตได้กี่คน (คนเป็น ไม่รวมคนบนแท่นและคนถูกใบ้) */
+    eligible: number;
+    voted: PlayerId[];
+    iVoted: boolean;
+    myVote: boolean | null;
+  } | null;
+  lastTrial: { target: PlayerId; ballots: Record<PlayerId, boolean | null> } | null;
   vote: {
     round: number;
     candidates: PlayerId[];
@@ -192,6 +256,8 @@ export interface WerewolfView {
     iVoted: boolean;
     /** null = งดออกเสียง */
     myVote: PlayerId | null;
+    /** โหวตได้กี่คน (คนเป็น ไม่รวมคนถูกใบ้) */
+    eligible: number;
   } | null;
   voteRounds: VoteRound[];
   events: GameEvent[];

@@ -13,7 +13,7 @@ import {
   ROLE_IDS,
   ROLES,
 } from '../rules/roles';
-import type { RoleCounts, RoleId } from '../rules/roles';
+import type { RoleCounts, RoleId, Team } from '../rules/roles';
 import type { WerewolfOptions } from '../rules/types';
 import { balanceTone } from './logic';
 import { ROLE_EMOJI, werewolfMessages } from './messages';
@@ -199,6 +199,9 @@ function DeckEditor({
   const size = deckSize(shown);
   const wolves = shown.werewolf ?? 0;
   const maxWolves = maxWolvesFor(players);
+  const [tab, setTab] = useState<Team>('village');
+  const TEAMS: Team[] = ['village', 'wolves', 'tanner'];
+  const inTeam = (team: Team) => ROLE_IDS.filter((id) => ROLES[id].team === team);
 
   function bump(id: RoleId, delta: number) {
     const n = Math.max(0, Math.min(ROLES[id].max, (shown[id] ?? 0) + delta));
@@ -233,63 +236,93 @@ function DeckEditor({
       {wolves > maxWolves && (
         <p className="text-xs text-muted-foreground">{m.tooManyWolves(maxWolves)}</p>
       )}
-      <ul className="divide-y divide-border rounded-xl border border-border">
-        {ROLE_IDS.filter((id) => custom || (shown[id] ?? 0) > 0).map((id) => {
-          const n = shown[id] ?? 0;
-          const role = msg.roles[id];
-          const points = ROLES[id].points;
-          const canEdit = editable && custom;
+      <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+        {TEAMS.map((team) => {
+          const count = inTeam(team).reduce((sum, id) => sum + (shown[id] ?? 0), 0);
           return (
-            <li
-              key={id}
-              data-role={id}
+            <button
+              key={team}
+              type="button"
+              role="tab"
+              aria-selected={tab === team}
+              data-testid="deck-tab"
+              data-team={team}
+              onClick={() => setTab(team)}
               className={cn(
-                'flex min-h-14 items-center gap-2 px-2 py-1.5',
-                n === 0 && 'opacity-60',
+                'min-h-11 rounded-lg px-2 text-sm font-semibold transition-colors',
+                tab === team
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <span aria-hidden className="w-7 text-center text-xl">
-                {ROLE_EMOJI[id]}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{role.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{role.short}</span>
-              </span>
-              <span
-                className={cn(
-                  'w-10 text-right font-mono text-xs font-semibold',
-                  points > 0 ? 'text-success' : 'text-destructive',
-                )}
-                title={m.points}
-              >
-                {points > 0 ? `+${points}` : points}
-              </span>
-              {canEdit ? (
-                <span className="flex items-center gap-1">
-                  <Step
-                    label={`− ${role.name}`}
-                    disabled={n === 0 || (id === 'werewolf' && n === 1)}
-                    onClick={() => bump(id, -1)}
-                  >
-                    −
-                  </Step>
-                  <span className="w-6 text-center font-mono font-bold" data-testid="role-count">
-                    {n}
-                  </span>
-                  <Step
-                    label={`+ ${role.name}`}
-                    disabled={n >= ROLES[id].max}
-                    onClick={() => bump(id, 1)}
-                  >
-                    +
-                  </Step>
-                </span>
-              ) : (
-                <span className="w-8 text-center font-mono font-bold">×{n}</span>
-              )}
-            </li>
+              {m.tabs[team]}
+              <span className="ml-1 font-mono text-xs opacity-70">{count}</span>
+            </button>
           );
         })}
+      </div>
+      <ul className="divide-y divide-border rounded-xl border border-border">
+        {inTeam(tab).filter((id) => custom || (shown[id] ?? 0) > 0).length === 0 && (
+          <li className="px-3 py-4 text-center text-xs text-muted-foreground">—</li>
+        )}
+        {inTeam(tab)
+          .filter((id) => custom || (shown[id] ?? 0) > 0)
+          .map((id) => {
+            const n = shown[id] ?? 0;
+            const role = msg.roles[id];
+            const points = ROLES[id].points;
+            const canEdit = editable && custom;
+            return (
+              <li
+                key={id}
+                data-role={id}
+                className={cn(
+                  'flex min-h-14 items-center gap-2 px-2 py-1.5',
+                  n === 0 && 'opacity-60',
+                )}
+              >
+                <span aria-hidden className="w-7 text-center text-xl">
+                  {ROLE_EMOJI[id]}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{role.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{role.short}</span>
+                </span>
+                <span
+                  className={cn(
+                    'w-10 text-right font-mono text-xs font-semibold',
+                    points > 0 ? 'text-success' : 'text-destructive',
+                  )}
+                  title={m.points}
+                >
+                  {points > 0 ? `+${points}` : points}
+                </span>
+                {canEdit ? (
+                  <span className="flex items-center gap-1">
+                    <Step
+                      label={`− ${role.name}`}
+                      disabled={n === 0 || (id === 'werewolf' && n === 1)}
+                      onClick={() => bump(id, -1)}
+                    >
+                      −
+                    </Step>
+                    <span className="w-6 text-center font-mono font-bold" data-testid="role-count">
+                      {n}
+                    </span>
+                    <Step
+                      label={`+ ${role.name}`}
+                      disabled={n >= ROLES[id].max}
+                      onClick={() => bump(id, 1)}
+                    >
+                      +
+                    </Step>
+                  </span>
+                ) : (
+                  <span className="w-8 text-center font-mono font-bold">×{n}</span>
+                )}
+              </li>
+            );
+          })}
       </ul>
     </div>
   );

@@ -64,11 +64,37 @@ export function voteAll(
   let s = state.phase === 'day' ? act(state, HOST, { type: 'START_VOTE' }) : state;
   for (const p of state.alive) {
     if (s.phase !== 'voting') break;
-    if (s.voting && p in s.voting.ballots) continue;
+    if (p === s.banished || (s.voting && p in s.voting.ballots)) continue;
     s = act(s, p, { type: 'VOTE', target: ballots[p] ?? null });
   }
   return s;
 }
+
+/** โหวตยืนยันครบทุกคน (ไม่ระบุ = ประหาร ยกเว้นผู้รักสันติ) — ข้ามช่วงแก้ตัวให้ถ้ายังอยู่ */
+export function trialAll(
+  state: WerewolfState,
+  verdicts: Record<PlayerId, boolean> = {},
+): WerewolfState {
+  let s = state.phase === 'defense' ? act(state, HOST, { type: 'START_VOTE' }) : state;
+  for (const p of state.alive) {
+    if (s.phase !== 'trial' || !s.trial) break;
+    if (p === s.trial.target || p === s.banished || p in s.trial.ballots) continue;
+    s = act(s, p, { type: 'TRIAL', kill: verdicts[p] ?? s.roles[p] !== 'pacifist' });
+  }
+  return s;
+}
+
+/** เสนอชื่อ target ด้วยเสียงทุกคน แล้วโหวตยืนยันประหาร */
+export function lynch(state: WerewolfState, target: PlayerId): WerewolfState {
+  const ballots = Object.fromEntries(
+    state.alive.filter((p) => p !== target).map((p) => [p, target]),
+  );
+  // คนบนแท่นโหวตคนอื่นไม่ได้นับ (เลือกตัวเองไม่ได้) ให้งดออกเสียง
+  return trialAll(voteAll(state, ballots));
+}
+
+/** ผ่านกลางวันไปโดยไม่มีใครถูกเสนอชื่อ (ทุกคนงดออกเสียง) */
+export const skipDay = (state: WerewolfState) => voteAll(state);
 
 export function expire(state: WerewolfState): WerewolfState {
   return fireDeadline(game, state, (state.deadline ?? T0) + 1);

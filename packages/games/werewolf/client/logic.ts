@@ -6,11 +6,10 @@ import type { GameEvent, VoteRound, WerewolfView } from '../rules/types';
 export const aliveIds = (v: WerewolfView) => v.players.filter((p) => p.alive).map((p) => p.id);
 
 /**
- * ข่าวล่าสุด: กลางวัน/โหวต = เหตุการณ์ตั้งแต่เช้าวันนี้
- * กลางคืน = เหตุการณ์ตอนกลางวันของเมื่อวาน (ประหาร ยิง ตรอมใจ)
+ * ข่าวล่าสุด: เหตุการณ์ของวันที่ n (เช้า → โหวต) — คืนที่ n ยังเห็นผลโหวตของวันที่ n อยู่
+ * จบเกม = เหตุการณ์ของวันสุดท้าย
  */
 export function latestNews(v: WerewolfView): GameEvent[] {
-  if (v.phase === 'night') return v.events.filter((e) => e.day === v.day - 1 && e.type !== 'dawn');
   if (v.phase === 'over') {
     const last = v.events.at(-1);
     return last ? v.events.filter((e) => e.day === last.day) : [];

@@ -14,7 +14,7 @@ test.afterEach(async () => {
   players = [];
 });
 
-/** 5 คน = ชุดแนะนำ: หมาป่า 1, ผู้หยั่งรู้ 1, ผู้ต้องสาป 1, ชาวบ้าน 2 */
+/** 5 คน = ชุดแนะนำ: หมาป่า 1, ผู้หยั่งรู้ 1, ผู้ต้องสาป 1, ชาวบ้าน 2 — เกมเริ่มที่กลางวัน */
 async function startWerewolf(browser: Browser) {
   const [hostName, ...others] = NAMES as [string, ...string[]];
   const { host, code } = await createRoom(browser, hostName, 'werewolf');
@@ -22,7 +22,7 @@ async function startWerewolf(browser: Browser) {
   for (const name of others) list.push(await joinRoom(browser, code, name));
   await expect(host.page.getByText(t.room.players(NAMES.length, 16))).toBeVisible();
   await host.page.getByRole('button', { name: t.room.start, exact: true }).click();
-  for (const p of list) await expect(p.page.locator('[data-phase="night"]')).toBeVisible();
+  for (const p of list) await expect(p.page.locator('[data-phase="day"]')).toBeVisible();
   return list;
 }
 
@@ -32,6 +32,12 @@ async function readRole(page: Page): Promise<RoleId> {
   const card = page.getByTestId('role-card');
   await expect(card).toBeVisible();
   return (await card.getAttribute('data-role')) as RoleId;
+}
+
+/** host เริ่มโหวตเสนอชื่อ (หรือข้ามช่วงแก้ตัว) แล้วยืนยัน */
+async function hostStarts(host: Page, button: string) {
+  await host.getByRole('button', { name: button, exact: true }).click();
+  await host.getByRole('button', { name: m.confirm, exact: true }).click();
 }
 
 /** กดตอนกลางคืน: target = ชื่อ หรือ null = ข้าม */
@@ -45,21 +51,42 @@ async function nightAct(page: Page, target: string | null) {
   await page.getByRole('button', { name: m.confirm, exact: true }).click();
 }
 
-async function vote(page: Page, target: string) {
-  await page.getByTestId('vote-panel').getByRole('button').filter({ hasText: target }).click();
-  await expect(page.getByText(m.vote.confirm(target))).toBeVisible();
+/** โหวตเสนอชื่อ: target = ชื่อ หรือ null = งดออกเสียง (ยืนยันทุกครั้ง) */
+async function nominate(page: Page, target: string | null) {
+  const panel = page.getByTestId('vote-panel');
+  await (
+    target
+      ? panel.getByRole('button').filter({ hasText: target })
+      : panel.getByRole('button', { name: m.vote.skip, exact: true })
+  ).click();
+  await expect(page.getByText(target ? m.vote.confirm(target) : m.vote.skipConfirm)).toBeVisible();
   await page.getByRole('button', { name: m.confirm, exact: true }).click();
+  // คนสุดท้ายไม่เห็นข้อความ "โหวตแล้ว" เพราะรอบปิดทันที
   await expect(
-    page.getByText(m.vote.voted(target)).or(page.getByTestId('reveal')).first(),
+    page
+      .getByText(target ? m.vote.voted(target) : m.vote.abstained)
+      .or(page.locator('[data-phase="defense"], [data-phase="night"]'))
+      .first(),
   ).toBeVisible();
 }
 
-test('กลางคืนหมาป่ากัด ผู้หยั่งรู้ส่อง → เช้ามีคนตาย → รีเฟรชเห็นบทบาทเดิม → โหวตประหารหมาป่า → ชาวบ้านชนะ', async ({
+/** โหวตยืนยันประหาร แล้วยืนยันอีกครั้ง */
+async function convict(page: Page, target: string) {
+  await page
+    .getByTestId('trial-panel')
+    .getByRole('button', { name: `⚰️ ${m.trial.kill}`, exact: true })
+    .click();
+  await expect(page.getByText(m.trial.confirmKill(target))).toBeVisible();
+  await page.getByRole('button', { name: m.confirm, exact: true }).click();
+}
+
+test('เริ่มกลางวัน → งดออกเสียงไม่มีใครขึ้นแท่น → คืนแรก → เช้ามีคนตาย → เสนอชื่อหมาป่าขึ้นแท่น → ยืนยันประหาร → ชาวบ้านชนะ', async ({
   browser,
 }) => {
   // 5 browser context + รีเฟรช — ยาวกว่าเทสต์อื่น
   test.slow();
   players = await startWerewolf(browser);
+  const host = players[0] as Player;
   const cast: { player: Player; role: RoleId }[] = [];
   for (const p of players) cast.push({ player: p, role: await readRole(p.page) });
   expect(cast.map((c) => c.role).sort()).toEqual(
@@ -68,6 +95,13 @@ test('กลางคืนหมาป่ากัด ผู้หยั่ง�
   const wolf = cast.find((c) => c.role === 'werewolf') as (typeof cast)[number];
   const seer = cast.find((c) => c.role === 'seer') as (typeof cast)[number];
   const victim = cast.find((c) => c.role === 'villager') as (typeof cast)[number];
+
+  // วันแรก: ทุกคนงดออกเสียง = ไม่มีใครขึ้นแท่น เข้ากลางคืน
+  await hostStarts(host.page, m.startVote.button);
+  for (const c of cast) await nominate(c.player.page, null);
+  for (const p of players) await expect(p.page.locator('[data-phase="night"]')).toBeVisible();
+  // ประกาศเข้ากลางคืน
+  await expect(host.page.getByTestId('announcement')).toBeVisible();
 
   // หมาป่ารู้ว่าตัวเองต้องกัด คนอื่นกดคนที่สงสัย (ไม่มีผล) — หน้าตาเหมือนกันทุกคน
   await expect(wolf.player.page.getByText(m.nightPanel.titles.kill)).toBeVisible();
@@ -97,15 +131,21 @@ test('กลางคืนหมาป่ากัด ผู้หยั่ง�
   await expect(seer.player.page.locator('[data-phase="day"]')).toBeVisible();
   expect(await readRole(seer.player.page)).toBe('seer');
 
-  const host = players[0] as Player;
-  await host.page.getByRole('button', { name: m.startVote.button, exact: true }).click();
-  await host.page.getByRole('button', { name: m.confirm, exact: true }).click();
+  // วันที่ 2: เสนอชื่อหมาป่าขึ้นแท่น (3 เสียง ชนะเสียงงด 0)
+  await hostStarts(host.page, m.startVote.button);
   await expect(victim.player.page.getByText(m.vote.dead)).toBeVisible();
-
   const alive = cast.filter((c) => c !== victim);
   for (const c of alive) {
-    const target = c === wolf ? seer.player.name : wolf.player.name;
-    await vote(c.player.page, target);
+    await nominate(c.player.page, c === wolf ? seer.player.name : wolf.player.name);
+  }
+  for (const p of players) await expect(p.page.locator('[data-phase="defense"]')).toBeVisible();
+  await expect(wolf.player.page.getByText(m.defense.you)).toBeVisible();
+
+  // host ข้ามช่วงแก้ตัว → โหวตยืนยัน คนบนแท่นโหวตไม่ได้
+  await hostStarts(host.page, m.defense.skip);
+  await expect(wolf.player.page.getByText(m.trial.onStand)).toBeVisible();
+  for (const c of alive) {
+    if (c !== wolf) await convict(c.player.page, wolf.player.name);
   }
 
   for (const p of players) {
