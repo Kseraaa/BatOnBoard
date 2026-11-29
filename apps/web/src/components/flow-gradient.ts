@@ -5,7 +5,13 @@
 const MAX_FPS = 30;
 /** วาดเล็กแล้วขยาย ภาพฟุ้งอยู่แล้วจึงดูเหมือนเดิม */
 const RESOLUTION_SCALE = 0.25;
-const SPEED = 0.8;
+const SPEED = 0.55;
+/** การหมุนตามเมาส์/นิ้ว: แรงสูงสุด และแรงที่เพิ่มต่อระยะที่ขยับ (มากไปแล้วผู้ใช้บอกว่าไวเกิน) */
+const SWIRL_MAX = 0.7;
+const SWIRL_GAIN = 0.25;
+/** ไหลเร็วขึ้นตอนเลื่อนหน้าได้ไม่เกินกี่เท่าของความเร็วปกติ (บวกเพิ่ม) */
+const SCROLL_BOOST_MAX = 1.2;
+const SCROLL_BOOST_GAIN = 0.004;
 /** เวลาให้หน้าโหลดนิ่งก่อนเริ่มวัดความลื่น แล้ววัดเป็นช่วง ช้าติดกันครบจำนวนช่วง = หยุดเป็นภาพนิ่ง */
 const WARMUP_MS = 2_500;
 const SAMPLE_MS = 1_500;
@@ -141,6 +147,7 @@ export function startFlow(host: HTMLElement, options: FlowOptions): (() => void)
   let targetX = 0;
   let targetY = 0;
   let swirl = 0;
+  let swirlTarget = 0;
   let boost = 0;
 
   function draw() {
@@ -166,7 +173,10 @@ export function startFlow(host: HTMLElement, options: FlowOptions): (() => void)
     const side = Math.min(window.innerWidth, window.innerHeight);
     const nextX = (x * 2 - window.innerWidth) / side;
     const nextY = (window.innerHeight - y * 2) / side;
-    swirl = Math.min(1.6, swirl + Math.hypot(nextX - targetX, nextY - targetY) * 0.6);
+    swirlTarget = Math.min(
+      SWIRL_MAX,
+      swirlTarget + Math.hypot(nextX - targetX, nextY - targetY) * SWIRL_GAIN,
+    );
     targetX = nextX;
     targetY = nextY;
   }
@@ -180,7 +190,10 @@ export function startFlow(host: HTMLElement, options: FlowOptions): (() => void)
   };
   let scrollY = window.scrollY;
   const onScroll = () => {
-    boost = Math.min(3, boost + Math.abs(window.scrollY - scrollY) * 0.008);
+    boost = Math.min(
+      SCROLL_BOOST_MAX,
+      boost + Math.abs(window.scrollY - scrollY) * SCROLL_BOOST_GAIN,
+    );
     scrollY = window.scrollY;
   };
 
@@ -219,11 +232,13 @@ export function startFlow(host: HTMLElement, options: FlowOptions): (() => void)
     if (now - lastDraw < 1000 / MAX_FPS - 2) return;
     const dt = Math.min(0.1, (now - lastDraw) / 1000);
     lastDraw = now;
-    const ease = 1 - Math.exp(-dt * 5);
+    const ease = 1 - Math.exp(-dt * 2.5);
     pointerX += (targetX - pointerX) * ease;
     pointerY += (targetY - pointerY) * ease;
     time += dt * SPEED * (1 + boost);
-    swirl *= Math.exp(-dt * 0.9);
+    // แรงหมุนค่อย ๆ ไล่ตามเป้าหมาย ไม่กระชากตอนเริ่มขยับเมาส์
+    swirl += (swirlTarget - swirl) * ease;
+    swirlTarget *= Math.exp(-dt * 0.9);
     boost *= Math.exp(-dt * 2);
     draw();
   }
