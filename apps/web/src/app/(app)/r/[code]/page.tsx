@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { ClayShell, Column } from '@/components/clay-shell';
+import { GameIntroOverlay, useGameIntro } from '@/components/game-intro';
 import { Lobby } from '@/components/lobby';
 import { getGameClient } from '@/games';
 import { storage } from '@/lib/storage';
@@ -56,12 +58,16 @@ export default function RoomPage() {
 
   // เริ่มเกม/กลับล็อบบี้ = หน้าเปลี่ยนทั้งหน้า ปุ่มที่กดอยู่ล่างจอจึงต้องเลื่อนกลับบนสุดให้เห็นหน้าใหม่ตั้งแต่ต้น
   const status = snap.code === code ? snap.room?.status : undefined;
-  const lastStatus = useRef(status);
+  const game = snap.room ? getGameClient(snap.room.gameId) : undefined;
+  const { intro, onCovered, onFinish } = useGameIntro(game, status);
+  // ระหว่างสีของฉากเปิดยังคลุมไม่เต็มจอ ยังเห็นล็อบบี้อยู่
+  const shown = status === 'playing' && intro && !intro.covered ? 'lobby' : status;
+  const lastShown = useRef(shown);
   useEffect(() => {
-    const prev = lastStatus.current;
-    lastStatus.current = status;
-    if (prev !== undefined && status !== undefined && prev !== status) window.scrollTo(0, 0);
-  }, [status]);
+    const prev = lastShown.current;
+    lastShown.current = shown;
+    if (prev !== undefined && shown !== undefined && prev !== shown) window.scrollTo(0, 0);
+  }, [shown]);
 
   function submitName(e: FormEvent) {
     e.preventDefault();
@@ -134,11 +140,11 @@ export default function RoomPage() {
     );
   }
 
-  const game = getGameClient(room.gameId);
   const isHost = room.hostId === snap.playerId;
 
-  return (
-    <div className="flex flex-1 flex-col">
+  const inLobby = shown === 'lobby' || !game;
+  const page = (
+    <Column inert={intro !== null}>
       {!snap.connected && (
         <p
           role="status"
@@ -148,7 +154,7 @@ export default function RoomPage() {
         </p>
       )}
 
-      {room.status === 'lobby' || !game ? (
+      {inLobby ? (
         <Lobby room={room} me={snap.playerId} game={game} onLeave={() => void leave()} />
       ) : (
         <div
@@ -203,15 +209,30 @@ export default function RoomPage() {
           )}
         </div>
       )}
-    </div>
+    </Column>
+  );
+  // ระหว่างเล่นไม่ใช้ธีมของแพลตฟอร์ม แต่ละเกมมีธีมของตัวเอง
+  return (
+    <>
+      {inLobby ? <ClayShell>{page}</ClayShell> : page}
+      {intro && game && (
+        <GameIntroOverlay
+          game={game}
+          scene={intro.scene}
+          playerCount={room.players.length - (game.hostModerates?.(room.options) ? 1 : 0)}
+          onCovered={onCovered}
+          onFinish={onFinish}
+        />
+      )}
+    </>
   );
 }
 
 function Centered({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      {children}
-    </div>
+    <ClayShell>
+      <Column className="items-center justify-center gap-4 text-center">{children}</Column>
+    </ClayShell>
   );
 }
 

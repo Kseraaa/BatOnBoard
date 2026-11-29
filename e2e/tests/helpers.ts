@@ -15,14 +15,31 @@ export interface Player {
 
 export type Role = { spy: true } | { spy: false; location: string; role: string };
 
+interface PlayerOptions {
+  /** ดูฉากเปิดเกมจริง ๆ (ค่าเริ่มต้น: แตะข้ามทันทีที่ฉากขึ้น เทสต์จะได้ไม่ต้องรอทุกข้อ) */
+  watchIntro?: boolean;
+}
+
 /** ผู้เล่นแต่ละคน = browser context ใหม่ (localStorage แยก = ตัวตนแยก) */
-async function newPlayer(browser: Browser, name: string): Promise<Player> {
+async function newPlayer(
+  browser: Browser,
+  name: string,
+  { watchIntro = false }: PlayerOptions = {},
+): Promise<Player> {
   const context = await browser.newContext({
     ...devices['Pixel 7'],
     baseURL: test.info().project.use.baseURL,
   });
   // ไม่โหลดเพลงประกอบจาก YouTube ระหว่างเทสต์ (ช้าและไม่จำเป็น)
   await context.route(/youtube\.com|ytimg\.com|googlevideo\.com/, (route) => route.abort());
+  if (!watchIntro) {
+    // แตะซ้ำจนฉากหาย เพราะช่วงที่สีกำลังคลุมจอยังข้ามไม่ได้
+    await context.addInitScript(() => {
+      setInterval(() => {
+        document.querySelector<HTMLElement>('[data-testid="game-intro"]')?.click();
+      }, 100);
+    });
+  }
   const page = await context.newPage();
   return { name, context, page };
 }
@@ -31,8 +48,9 @@ export async function createRoom(
   browser: Browser,
   name: string,
   game = 'spyfall',
+  options?: PlayerOptions,
 ): Promise<{ host: Player; code: string }> {
-  const host = await newPlayer(browser, name);
+  const host = await newPlayer(browser, name, options);
   const { page } = host;
   await page.goto(`/play/${game}`);
   const create = page.getByRole('button', { name: t.home.createRoom, exact: true });

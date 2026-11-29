@@ -21,5 +21,7 @@ export const spyfallClient: GameClient = {
   mode: 'together',
   icon: SPYFALL_ICON,
   Screen: SpyfallScreen,
+  // เปิดแฟ้มลับ — แยกไฟล์ โหลดตอนอยู่ในล็อบบี้ของเกมนี้เท่านั้น
+  intro: { background: '#3a2a3f', color: '#ffffff', load: () => import('./intro') },
   Settings: SpyfallSettings,
 };

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, Noto_Sans_Thai } from 'next/font/google';
+import { IBM_Plex_Mono, Mitr, Noto_Sans_Thai } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@/messages';
 import { th } from '@/messages/th';
@@ -12,11 +12,19 @@ const font = Noto_Sans_Thai({
   display: 'swap',
 });
 
-// ตัวอักษรละตินของหน้าหลักและรหัสห้อง ตัวไทยไปใช้ Noto Sans Thai
+// ตัวอักษรละตินของรหัสห้องและหน้าจอเกม ตัวไทยไปใช้ Noto Sans Thai
 const mono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: ['400', '600'],
   variable: '--font-plex-mono',
+  display: 'swap',
+});
+
+// ตัวมนของธีม Clay × Glass (ใช้ใน clay.css เท่านั้น หน้าจอเกมไม่ใช้)
+const mitr = Mitr({
+  subsets: ['thai', 'latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-mitr',
   display: 'swap',
 });
 
@@ -30,14 +38,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8fc' },
-    { media: '(prefers-color-scheme: dark)', color: '#161827' },
+    { media: '(prefers-color-scheme: light)', color: '#d9f1e6' },
+    { media: '(prefers-color-scheme: dark)', color: '#15242a' },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" className={`${font.variable} ${mono.variable}`}>
+    <html lang="th" className={`${font.variable} ${mono.variable} ${mitr.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         <I18nProvider>{children}</I18nProvider>
       </body>

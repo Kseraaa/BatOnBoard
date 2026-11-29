@@ -11,7 +11,7 @@ test.afterEach(async () => {
 
 test('หน้าหลัก → เลือกเกม → หน้าสร้างห้องของเกมนั้น', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: t.landing.aboutTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: t.tagline })).toBeVisible();
   // แยกเกมเป็น 2 หมวดตามวิธีสื่อสาร
   await expect(
     page.getByRole('heading', { name: t.landing.inAppTitle, exact: true }),

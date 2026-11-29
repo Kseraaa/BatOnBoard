@@ -55,6 +55,28 @@ export interface GameSettingsProps {
   onChange(options: unknown): void;
 }
 
+export interface GameIntroProps {
+  locale: Locale;
+  /** จำนวนผู้เล่น (ไม่รวมผู้ดำเนินเกม) */
+  playerCount: number;
+  /** เรียกเมื่อฉากจบ (`useScene` เรียกให้เอง) */
+  onDone(): void;
+}
+
+/**
+ * ฉากเปิดของเกมตอนกดเริ่มจากล็อบบี้ แพลตฟอร์มจัดการคลุมจอ ข้าม และเผยหน้าเกมให้
+ * ฉากไม่ได้รับ view โดยตั้งใจ ทุกคนจึงเห็นเหมือนกันและบอกใบ้บทบาทไม่ได้
+ * ควรจบใน ~4 วินาที วาดด้วย CSS/SVG (ไม่ใช้วิดีโอ ภาพใหญ่ หรือ library) และทนการ mount ซ้ำ
+ */
+export interface GameIntro {
+  /** สีที่ขยายคลุมจอก่อนฉากเริ่ม = พื้นหลังของฉาก */
+  background: string;
+  /** สีตัวหนังสือบนพื้นนั้น (รวมปุ่มข้าม) */
+  color: string;
+  /** ต้องเป็น dynamic import เพื่อแยกไฟล์ หน้าอื่นจะได้ไม่ต้องโหลด */
+  load(): Promise<{ default: ComponentType<GameIntroProps> }>;
+}
+
 /**
  * วิธีสื่อสารระหว่างเล่น (หน้าหลักแยกเกมตามนี้)
  * - `in-app`: ทุกอย่างอยู่บนจอ ไม่ต้องคุยกันนอกเว็บ
@@ -84,6 +106,8 @@ export interface GameClient {
   /** ตรงกับ `GameDefinition.moderatorFor`: ผู้เล่นที่ถูกเลือกเป็นผู้ดำเนินเกม (null = host) ใช้แสดงป้ายในล็อบบี้ */
   moderatorFor?(options: unknown): string | null;
   Screen: ComponentType<GameScreenProps>;
+  /** ฉากเปิดของเกมเอง ไม่ใส่ = หน้าโหลดกลาง (ไอคอนกับชื่อเกม) */
+  intro?: GameIntro;
   /** ตัวเลือกส่วนตัวในล็อบบี้ ตรงกับ `GameDefinition.lobbyPick` */
   LobbyPick?: ComponentType<LobbyPickProps>;
   Settings?: ComponentType<GameSettingsProps>;

@@ -1,0 +1,314 @@
+/*
+ * ธีม Clay × Glass ของแพลตฟอร์ม (หน้าหลัก, /play, เข้าห้อง, ล็อบบี้) ดู components/clay-shell.tsx
+ * - ทุกอย่างอยู่ใต้ .clay เพื่อไม่ให้กระทบหน้าจอเกม ซึ่งแต่ละเกมมีธีมของตัวเอง
+ * - แผ่นข้อมูลเป็นกระจกฝ้า ของที่กดได้เป็นดินปั้นนูน
+ * - Tailwind ใช้ @theme inline การตั้งตัวแปรสีใหม่ใต้ .clay จึงเปลี่ยนสีคอมโพเนนต์ข้างในทั้งหมด
+ *   ส่วนผิว (เงา กระจก) จับจาก data-slot ของ packages/ui
+ */
+:root {
+  --clay-ground: #d9f1e6;
+}
+
+.clay,
+.clay-intro {
+  --ink: #20233a;
+  --background: #fbfffd;
+  --foreground: var(--ink);
+  --card: rgb(255 255 255 / 0.62);
+  --card-foreground: var(--ink);
+  --muted: rgb(32 35 58 / 0.08);
+  --muted-foreground: #3d425a;
+  --border: rgb(32 35 58 / 0.16);
+  --primary: #ff7b5c;
+  --primary-foreground: var(--ink);
+  --secondary: #7c8cff;
+  --secondary-foreground: var(--ink);
+  --destructive: #c62f2f;
+  --destructive-foreground: #fff;
+  --success: #14784f;
+  --ring: #4353d6;
+
+  /* สีส้มของปุ่มอ่อนเกินไปสำหรับตัวหนังสือ จึงมีสีตัวหนังสือแยก */
+  --clay-accent-text: #b23a1c;
+  --clay-tone-1: #ffd2c4;
+  --clay-tone-2: #ffe9a6;
+  --clay-tone-3: #c9d4ff;
+  --clay-tone-4: #c4efd9;
+  --clay-blob-1: #ffb199;
+  --clay-blob-2: #ffdd80;
+  --clay-blob-3: #a9b8ff;
+  --clay-raised: #ffffff;
+  --clay-solid: #f4fbf8;
+  --clay-edge: rgb(255 255 255 / 0.9);
+  --clay-puff:
+    0 8px 16px rgb(43 47 69 / 0.16), inset -4px -5px 9px rgb(0 0 0 / 0.09),
+    inset 4px 5px 9px rgb(255 255 255 / 0.75);
+  --clay-puff-sm:
+    0 3px 7px rgb(43 47 69 / 0.16), inset -2px -3px 5px rgb(0 0 0 / 0.09),
+    inset 2px 3px 5px rgb(255 255 255 / 0.65);
+  --clay-pressed:
+    0 2px 4px rgb(43 47 69 / 0.18), inset 4px 5px 9px rgb(0 0 0 / 0.14),
+    inset -3px -3px 7px rgb(255 255 255 / 0.4);
+  --clay-well: inset 2px 3px 6px rgb(43 47 69 / 0.16), inset -2px -2px 4px rgb(255 255 255 / 0.9);
+
+  color: var(--foreground);
+  font-family: var(--font-mitr), var(--font-sans-th), ui-sans-serif, system-ui, sans-serif;
+}
+
+.clay {
+  position: relative;
+  /* ฉากหลังอยู่ชั้น -1 ของ .clay เอง ไม่หลุดไปอยู่หลังพื้นของ body */
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--clay-ground);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --clay-ground: #15242a;
+  }
+
+  .clay,
+  .clay-intro {
+    --ink: #20233a;
+    --background: #1b2b33;
+    --foreground: #eef6f4;
+    --card: rgb(38 56 66 / 0.66);
+    --card-foreground: var(--foreground);
+    --muted: rgb(255 255 255 / 0.1);
+    --muted-foreground: #b4c6c8;
+    --border: rgb(255 255 255 / 0.18);
+    --primary: #ff8c70;
+    --secondary: #8f9dff;
+    --destructive: #ff8585;
+    --destructive-foreground: var(--ink);
+    --success: #6fdcab;
+    --ring: #b3bdff;
+
+    --clay-accent-text: #ffab95;
+    --clay-tone-1: #8a4536;
+    --clay-tone-2: #74591c;
+    --clay-tone-3: #414f97;
+    --clay-tone-4: #26674e;
+    --clay-blob-1: #8d4638;
+    --clay-blob-2: #6b5a26;
+    --clay-blob-3: #3f4d94;
+    --clay-raised: #344954;
+    --clay-solid: #22343d;
+    --clay-edge: rgb(255 255 255 / 0.18);
+    --clay-puff:
+      0 8px 16px rgb(0 0 0 / 0.35), inset -4px -5px 9px rgb(0 0 0 / 0.22),
+      inset 3px 4px 8px rgb(255 255 255 / 0.18);
+    --clay-puff-sm:
+      0 3px 7px rgb(0 0 0 / 0.3), inset -2px -3px 5px rgb(0 0 0 / 0.2),
+      inset 2px 2px 4px rgb(255 255 255 / 0.18);
+    --clay-pressed: 0 2px 4px rgb(0 0 0 / 0.3), inset 4px 5px 9px rgb(0 0 0 / 0.35);
+    --clay-well: inset 2px 3px 6px rgb(0 0 0 / 0.4), inset -1px -1px 2px rgb(255 255 255 / 0.1);
+  }
+}
+
+/* ดึงหน้าเกินขอบจอ (overscroll) แล้วยังเป็นสีเดียวกัน */
+html:has(.clay),
+html:has(.clay) body {
+  background: var(--clay-ground);
+}
+
+/* วงสีด้านหลัง ทำให้เห็นว่าแผ่นด้านหน้าเป็นกระจก (อยู่นิ่ง ไม่กินแบต) */
+.clay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.clay-backdrop > span {
+  position: absolute;
+  border-radius: 50%;
+}
+.clay-backdrop > span:nth-child(1) {
+  width: clamp(13rem, 30vw, 26rem);
+  aspect-ratio: 1;
+  top: 5rem;
+  right: -4.5rem;
+  background: var(--clay-blob-1);
+}
+.clay-backdrop > span:nth-child(2) {
+  width: clamp(14rem, 34vw, 30rem);
+  aspect-ratio: 1;
+  bottom: -3rem;
+  left: -6rem;
+  background: var(--clay-blob-3);
+}
+.clay-backdrop > span:nth-child(3) {
+  width: clamp(8rem, 18vw, 16rem);
+  aspect-ratio: 1;
+  top: 46%;
+  left: 58%;
+  background: var(--clay-blob-2);
+}
+
+/* สีไหล (flow-backdrop.tsx) ทับวงสีนิ่ง โผล่เมื่อวาดเฟรมแรกเสร็จเท่านั้น */
+.clay-flow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.clay-flow[data-ready='true'] {
+  opacity: 1;
+  transition: opacity 1.2s ease-out;
+}
+
+/* ---------- กระจก: แผ่นข้อมูล ---------- */
+.clay [data-slot='card'],
+.clay .clay-glass {
+  border: 1px solid var(--clay-edge);
+  border-radius: 1.75rem;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(43 47 69 / 0.12);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/*
+ * สีไหลฟุ้งอยู่แล้ว เบลอซ้ำแทบไม่เห็นผล แต่ต้องคำนวณใหม่ทุกเฟรม จึงปิดระหว่างใช้สีไหล (มือถือลื่นขึ้นมาก)
+ */
+.clay:has(.clay-flow[data-ready='true']) [data-slot='card'],
+.clay:has(.clay-flow[data-ready='true']) .clay-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ไม่มีกระจกฝ้า หรือผู้ใช้ขอลดความโปร่ง = แผ่นทึบ ตัวหนังสือยังอ่านได้ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .clay {
+    --card: var(--clay-solid);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .clay {
+    --card: var(--clay-solid);
+  }
+  .clay [data-slot='card'],
+  .clay .clay-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- ดินปั้น: ของที่กดได้ ---------- */
+.clay [data-slot='button'] {
+  border-radius: 1.375rem;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background-color 0.15s;
+}
+.clay [data-slot='button']:not([data-variant='ghost']) {
+  border: 0;
+  box-shadow: var(--clay-puff);
+}
+.clay [data-slot='button'][data-size='sm'] {
+  border-radius: 1rem;
+}
+.clay [data-slot='button'][data-size='sm']:not([data-variant='ghost']) {
+  box-shadow: var(--clay-puff-sm);
+}
+.clay [data-slot='button'][data-variant='outline'] {
+  background: var(--clay-raised);
+}
+:is(.clay, .clay-intro) .clay-tile {
+  border-radius: var(--tile-radius, 1.75rem);
+  box-shadow: var(--clay-puff);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.clay .clay-tile[data-size='sm'] {
+  border-radius: 0.875rem;
+  box-shadow: var(--clay-puff-sm);
+}
+.clay [data-slot='button']:not([data-variant='ghost']):active,
+.clay a.clay-tile:active {
+  transform: scale(0.97);
+  box-shadow: var(--clay-pressed);
+}
+@media (hover: hover) {
+  .clay a.clay-tile:hover:not(:active) {
+    transform: translateY(-3px);
+  }
+}
+.clay a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ช่องกรอกเป็นหลุมกดลงไป แยกจากปุ่มที่นูนขึ้นมา */
+.clay [data-slot='input'] {
+  border-radius: 1.375rem;
+  background: var(--background);
+}
+.clay [data-slot='input']:not(:focus-visible) {
+  box-shadow: var(--clay-well);
+}
+
+.clay [class~='text-primary'] {
+  color: var(--clay-accent-text);
+}
+
+/* สีการ์ดเกม เรียงตามลำดับเกมในเว็บ (gameTone ใน games.ts) */
+:is(.clay, .clay-intro) [data-tone='1'] {
+  background: var(--clay-tone-1);
+}
+:is(.clay, .clay-intro) [data-tone='2'] {
+  background: var(--clay-tone-2);
+}
+:is(.clay, .clay-intro) [data-tone='3'] {
+  background: var(--clay-tone-3);
+}
+:is(.clay, .clay-intro) [data-tone='4'] {
+  background: var(--clay-tone-4);
+}
+
+/* ---------- ฉากเปิดเกม (game-intro.tsx) ---------- */
+/* ไม่ใช้ .clay เพราะ .clay เปลี่ยนพื้นของทั้งหน้า แต่ข้างใต้ฉากเป็นหน้าเกมที่มีธีมของตัวเอง */
+.clay-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.clay-intro rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.clay-bar {
+  width: 13rem;
+  height: 1.375rem;
+  padding: 0.25rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--background);
+  box-shadow: var(--clay-well);
+}
+.clay-bar > div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--primary);
+  transform: scaleX(0.04);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay [data-slot='button'],
+  .clay .clay-tile {
+    transition: none;
+  }
+  .clay [data-slot='button']:not([data-variant='ghost']):active,
+  .clay a.clay-tile:active,
+  .clay a.clay-tile:hover:not(:active) {
+    transform: none;
+  }
+}

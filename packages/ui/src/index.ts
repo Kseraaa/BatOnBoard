@@ -22,10 +22,14 @@ export type { PixelIconProps } from './pixel-icon';
 export { formatClock, remainingMs } from './time';
 export { isMuted, play, setMuted, useFeedback } from './feedback';
 export type { Cue } from './feedback';
+export { runScene, SCENE_EASE, useScene } from './scene';
+export type { SceneScript, SceneTools } from './scene';
 export { SoundToggle } from './sound-toggle';
 export type { SoundToggleProps } from './sound-toggle';
 export type {
   GameClient,
+  GameIntro,
+  GameIntroProps,
   GameMode,
   GameScreenProps,
   GameSettingsProps,

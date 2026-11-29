@@ -78,7 +78,7 @@ export function Lobby({ room, me, game, onLeave }: LobbyProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <header className="text-center">
+      <header className="clay-glass px-4 py-5 text-center">
         <p className="text-sm text-muted-foreground">{gameName}</p>
         <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.room.code}</p>
         <p data-testid="room-code" className="font-mono text-5xl font-bold tracking-[0.2em]">

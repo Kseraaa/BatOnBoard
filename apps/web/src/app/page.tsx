@@ -1,13 +1,14 @@
 'use client';
 
 import { ROOM_CODE_LENGTH } from '@batonboard/protocol';
-import { PixelIcon } from '@batonboard/ui';
+import { Button, buttonVariants, Card, cn, Input, PixelIcon } from '@batonboard/ui';
 import type { GameClient, GameMode } from '@batonboard/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { gameClients } from '@/games';
+import { ClayShell } from '@/components/clay-shell';
+import { gameClients, gameTone } from '@/games';
 import { useLocale, useT } from '@/messages';
 
 const LOGO = [
@@ -72,76 +73,82 @@ export default function LandingPage() {
     .sort((a, b) => b.games.length - a.games.length);
 
   return (
-    <div className="min-h-dvh bg-landing-bg font-mono text-landing-ink selection:bg-landing-ink selection:text-landing-bg">
-      <div className="mx-auto max-w-6xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
-        <header className="flex items-center justify-between gap-4 border-b border-landing-ink py-4 text-sm">
-          <Link href="/" className="font-semibold underline underline-offset-4">
+    <ClayShell flow>
+      <div className="mx-auto max-w-5xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
+        <header className="flex items-center justify-between gap-4 py-4">
+          <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold">
+            <span
+              data-tone={2}
+              data-size="sm"
+              className="clay-tile grid size-11 place-items-center"
+            >
+              <PixelIcon rows={LOGO} className="size-6" />
+            </span>
             {t.appName}
           </Link>
-          <span className="hidden sm:inline">✦✦✦ {t.landing.topCenter} ✦✦✦</span>
-          <a href="#join" className="underline underline-offset-4">
+          <a href="#join" className="py-2 text-sm underline underline-offset-4">
             {t.landing.haveCode}
           </a>
         </header>
 
-        <section className="grid gap-8 py-8 text-sm leading-relaxed sm:grid-cols-2 lg:grid-cols-4">
-          <div className="hidden lg:block">
-            <PixelIcon rows={LOGO} className="w-28" />
-          </div>
-          <div>
-            <h1 className="font-semibold">{t.landing.aboutTitle}</h1>
-            <p className="mt-1">{t.landing.aboutBody}</p>
-          </div>
-          <div>
-            <h2 className="font-semibold">{t.landing.howTitle}</h2>
-            <ol className="mt-1 space-y-1">
-              {[t.landing.step1, t.landing.step2, t.landing.step3].map((step, i) => (
-                <li key={step} className="flex gap-2">
-                  <span>{i + 1}.</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="flex flex-col gap-6 sm:col-span-2 sm:flex-row sm:items-start lg:col-span-1 lg:flex-col lg:items-center">
+        <div className="grid gap-4 pb-10 pt-2 md:grid-cols-5">
+          <Card className="flex flex-col items-start gap-4 p-6 sm:p-8 md:col-span-3 md:justify-center">
+            <h1 className="text-balance text-3xl font-semibold leading-snug sm:text-4xl sm:leading-snug">
+              {t.tagline}
+            </h1>
+            <p className="max-w-prose text-muted-foreground">{t.landing.aboutBody}</p>
             <a
               href="#games"
-              className="inline-flex h-14 items-center justify-center border-2 border-landing-ink px-10 text-xl font-semibold tracking-widest shadow-[4px_4px_0_0_var(--landing-ink)] transition-transform hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none"
+              data-slot="button"
+              data-variant="default"
+              className={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto sm:px-12')}
             >
               {t.landing.play}
             </a>
-            <form id="join" className="w-full max-w-xs scroll-mt-4" onSubmit={join}>
-              <label htmlFor="join-code" className="font-semibold">
-                {t.home.joinTitle}
-              </label>
-              <div className="mt-2 flex">
-                <input
-                  id="join-code"
-                  value={code}
-                  maxLength={ROOM_CODE_LENGTH}
-                  placeholder={t.home.codePlaceholder}
-                  aria-label={t.home.codePlaceholder}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  className="h-12 w-full min-w-0 border-2 border-r-0 border-landing-ink bg-transparent px-3 text-base uppercase tracking-widest outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-landing-ink/60 focus:bg-landing-ink/10"
-                  onChange={(e) => setCode(e.target.value)}
-                />
-                <button
-                  type="submit"
-                  disabled={!ready}
-                  className="h-12 shrink-0 whitespace-nowrap border-2 border-landing-ink bg-landing-ink px-4 font-semibold text-landing-bg disabled:opacity-50"
-                >
-                  {t.home.join}
-                </button>
-              </div>
-              {error && (
-                <p role="alert" className="mt-2 font-semibold">
-                  {error}
-                </p>
-              )}
-            </form>
+          </Card>
+
+          <div className="flex flex-col gap-4 md:col-span-2">
+            <Card className="p-5">
+              <form id="join" className="scroll-mt-8" onSubmit={join}>
+                <label htmlFor="join-code" className="font-semibold">
+                  {t.home.joinTitle}
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <Input
+                    id="join-code"
+                    value={code}
+                    maxLength={ROOM_CODE_LENGTH}
+                    placeholder={t.home.codePlaceholder}
+                    aria-label={t.home.codePlaceholder}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    className="min-w-0 font-mono uppercase tracking-widest placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                  <Button type="submit" variant="secondary" className="shrink-0" disabled={!ready}>
+                    {t.home.join}
+                  </Button>
+                </div>
+                {error && (
+                  <p role="alert" className="mt-2 text-sm font-semibold text-destructive">
+                    {error}
+                  </p>
+                )}
+              </form>
+            </Card>
+            <Card className="flex-1 p-5">
+              <h2 className="font-semibold">{t.landing.howTitle}</h2>
+              <ol className="mt-2 space-y-2 text-sm">
+                {[t.landing.step1, t.landing.step2, t.landing.step3].map((step, i) => (
+                  <li key={step} className="flex gap-2">
+                    <span className="font-semibold">{i + 1}.</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </Card>
           </div>
-        </section>
+        </div>
 
         {sections.map((s, i) => (
           <section
@@ -151,14 +158,16 @@ export default function LandingPage() {
             className="scroll-mt-4 pb-10"
             aria-labelledby={`mode-${s.mode}`}
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
-              <h2 id={`mode-${s.mode}`} className="text-lg font-semibold">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-4">
+              <h2 id={`mode-${s.mode}`} className="text-xl font-semibold">
                 {s.title}
               </h2>
-              <span className="text-sm">{t.landing.gameCount(s.games.length)}</span>
-              <p className="w-full text-sm">{s.body}</p>
+              <span className="text-sm text-muted-foreground">
+                {t.landing.gameCount(s.games.length)}
+              </span>
+              <p className="w-full text-sm text-muted-foreground">{s.body}</p>
             </div>
-            <div className="grid grid-cols-2 border-l border-t border-landing-ink sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               {s.games.map((g) => (
                 <GameTile
                   key={g.id}
@@ -170,23 +179,23 @@ export default function LandingPage() {
               {Array.from({ length: placeholders(s.games.length) }, (_, i) => (
                 <div
                   key={i}
-                  className="flex aspect-square flex-col items-center border-b border-r border-landing-ink p-4"
+                  className="flex aspect-square flex-col items-center rounded-[1.75rem] border-2 border-dashed border-border p-4 text-muted-foreground"
                 >
                   <div className="grid w-full flex-1 place-items-center">
-                    <PixelIcon rows={SOON} className="w-1/3 max-w-24 opacity-30" />
+                    <PixelIcon rows={SOON} className="w-1/4 max-w-16 opacity-40" />
                   </div>
-                  <span className="text-sm opacity-60">{t.landing.comingSoon}</span>
+                  <span className="text-sm">{t.landing.comingSoon}</span>
                 </div>
               ))}
             </div>
           </section>
         ))}
 
-        <footer className="py-6 text-center text-sm">
+        <footer className="py-6 text-center text-sm text-muted-foreground">
           {t.landing.footer(new Date().getFullYear())}
         </footer>
       </div>
-    </div>
+    </ClayShell>
   );
 }
 
@@ -199,16 +208,14 @@ function GameTile({ game, name, players }: { game: GameClient; name: string; pla
   return (
     <Link
       href={`/play/${game.id}`}
-      className="group flex aspect-square flex-col items-center border-b border-r border-landing-ink p-4 transition-colors hover:bg-landing-ink hover:text-landing-bg focus-visible:bg-landing-ink focus-visible:text-landing-bg focus-visible:outline-none"
+      data-tone={gameTone(game.id)}
+      className="clay-tile flex aspect-square flex-col items-center p-4 text-center"
     >
       <div className="grid w-full flex-1 place-items-center">
-        <PixelIcon
-          rows={game.icon}
-          className="w-1/2 max-w-36 transition-transform group-hover:scale-105"
-        />
+        <PixelIcon rows={game.icon} className="w-2/5 max-w-24" />
       </div>
-      <span className="text-sm font-semibold">{name}</span>
-      <span className="text-xs opacity-70">{players}</span>
+      <span className="font-semibold">{name}</span>
+      <span className="text-sm">{players}</span>
     </Link>
   );
 }

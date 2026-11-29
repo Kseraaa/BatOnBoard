@@ -4,9 +4,7 @@ export const en: Messages = {
   appName: 'BatOnBoard',
   tagline: 'Online board games — open a link and play with friends',
   landing: {
-    topCenter: 'Online board games',
     haveCode: 'Have a code?',
-    aboutTitle: 'What is BatOnBoard?',
     aboutBody:
       'Board games online, all in one place. Open a link on your phone and play with friends. No sign-up, no app to install.',
     howTitle: 'How to play',
@@ -68,6 +66,12 @@ export const en: Messages = {
     goHome: 'Back to home',
     notFound: 'Room not found. It may have closed.',
     spectating: 'The game has started. You will play next round after returning to the lobby.',
+  },
+  intro: {
+    skip: 'Tap to skip',
+    preparing: 'Setting up the game…',
+    almost: 'Almost there…',
+    ready: 'Ready!',
   },
   modes: {
     'in-app': 'On screen',

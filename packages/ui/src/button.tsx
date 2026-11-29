@@ -40,6 +40,9 @@ export function Button({
   return (
     <button
       type={type}
+      data-slot="button"
+      data-variant={variant ?? 'default'}
+      data-size={size ?? 'default'}
       className={cn(buttonVariants({ variant, size, block }), className)}
       {...props}
     />
