@@ -9,6 +9,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { ClayShell, Column } from '@/components/clay-shell';
 import { GameIntroOverlay, useGameIntro } from '@/components/game-intro';
 import { Lobby } from '@/components/lobby';
+import { ThemeToggle } from '@/components/theme';
 import { getGameClient } from '@/games';
 import { storage } from '@/lib/storage';
 import { useRoom } from '@/lib/use-room';
@@ -231,6 +232,7 @@ export default function RoomPage() {
 function Centered({ children }: { children: ReactNode }) {
   return (
     <ClayShell>
+      <ThemeToggle className="absolute top-4 right-4" />
       <Column className="items-center justify-center gap-4 text-center">{children}</Column>
     </ClayShell>
   );

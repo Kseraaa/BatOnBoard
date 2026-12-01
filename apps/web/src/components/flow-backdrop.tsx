@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { startFlow } from './flow-gradient';
+import { useTheme } from './theme';
 
 function useMedia(query: string): boolean | null {
   // null = ยังไม่รู้ (ก่อน hydrate) จึงยังไม่เริ่มเอฟเฟกต์
@@ -23,15 +24,15 @@ function useMedia(query: string): boolean | null {
 export function FlowBackdrop() {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const dark = useMedia('(prefers-color-scheme: dark)');
+  const theme = useTheme();
   const reduced = useMedia(
     '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)',
   );
 
   useEffect(() => {
-    if (dark === null || reduced !== false || !host.current) return;
+    if (theme === null || reduced !== false || !host.current) return;
     const stop = startFlow(host.current, {
-      dark,
+      dark: theme === 'dark',
       onReady: () => setReady(true),
       onLost: () => setReady(false),
     });
@@ -39,7 +40,7 @@ export function FlowBackdrop() {
       stop?.();
       setReady(false);
     };
-  }, [dark, reduced]);
+  }, [theme, reduced]);
 
   return <div ref={host} className="clay-flow" data-ready={ready} />;
 }

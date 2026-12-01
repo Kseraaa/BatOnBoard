@@ -6,6 +6,7 @@
 @source '../../../../packages/games';
 
 :root {
+  color-scheme: light;
   --background: oklch(0.985 0.004 260);
   --foreground: oklch(0.2 0.02 265);
   --card: oklch(1 0 0);
@@ -23,23 +24,25 @@
   --ring: oklch(0.52 0.2 275);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.17 0.02 270);
-    --foreground: oklch(0.95 0.01 260);
-    --card: oklch(0.21 0.025 270);
-    --muted: oklch(0.25 0.025 270);
-    --muted-foreground: oklch(0.7 0.02 265);
-    --border: oklch(0.3 0.03 270);
-    --primary: oklch(0.68 0.17 275);
-    --primary-foreground: oklch(0.15 0.02 270);
-    --secondary: oklch(0.3 0.05 275);
-    --secondary-foreground: oklch(0.92 0.03 275);
-    --destructive: oklch(0.65 0.2 25);
-    --success: oklch(0.72 0.15 150);
-    --ring: oklch(0.68 0.17 275);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: oklch(0.17 0.02 270);
+  --foreground: oklch(0.95 0.01 260);
+  --card: oklch(0.21 0.025 270);
+  --muted: oklch(0.25 0.025 270);
+  --muted-foreground: oklch(0.7 0.02 265);
+  --border: oklch(0.3 0.03 270);
+  --primary: oklch(0.68 0.17 275);
+  --primary-foreground: oklch(0.15 0.02 270);
+  --secondary: oklch(0.3 0.05 275);
+  --secondary-foreground: oklch(0.92 0.03 275);
+  --destructive: oklch(0.65 0.2 25);
+  --success: oklch(0.72 0.15 150);
+  --ring: oklch(0.68 0.17 275);
 }
+
+/* โทนมืดมาจาก <html data-theme> (lib/theme.ts) ไม่ใช่ prefers-color-scheme เพื่อให้ปุ่มสลับได้ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme inline {
   --color-background: var(--background);

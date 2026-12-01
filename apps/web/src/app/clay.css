@@ -7,6 +7,17 @@
  */
 :root {
   --clay-ground: #d9f1e6;
+  /*
+   * ระยะที่ฉากหลังเผื่อเลยขอบจอบนและล่าง: Safari บน iOS รุ่นใหม่แสดงหน้าเว็บใต้แถบสถานะและแถบที่อยู่
+   * แต่ position: fixed ไปไม่ถึง ฉากหลังจึงขาดเป็นเส้นตรง ต้องใช้ sticky/absolute ที่เลยขอบแทน
+   * คอมไม่ต้องเผื่อ (และถ้าเผื่อจะมี scrollbar โผล่มาดันหน้า)
+   */
+  --viewport-bleed: 0rem;
+}
+@media (pointer: coarse) {
+  :root {
+    --viewport-bleed: 7.5rem;
+  }
 }
 
 .clay,
@@ -61,50 +72,50 @@
   isolation: isolate;
   min-height: 100dvh;
   background: var(--clay-ground);
+  /* ตัดส่วนที่ฉากหลังเผื่อไว้ หน้าจึงไม่ยาวขึ้น (clip ไม่ใช่ hidden เพราะ hidden ทำให้ sticky ไม่ทำงาน) */
+  overflow: clip;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --clay-ground: #15242a;
-  }
+:root[data-theme='dark'] {
+  --clay-ground: #15242a;
+}
 
-  .clay,
-  .clay-intro {
-    --ink: #20233a;
-    --background: #1b2b33;
-    --foreground: #eef6f4;
-    --card: rgb(38 56 66 / 0.66);
-    --card-foreground: var(--foreground);
-    --muted: rgb(255 255 255 / 0.1);
-    --muted-foreground: #b4c6c8;
-    --border: rgb(255 255 255 / 0.18);
-    --primary: #ff8c70;
-    --secondary: #8f9dff;
-    --destructive: #ff8585;
-    --destructive-foreground: var(--ink);
-    --success: #6fdcab;
-    --ring: #b3bdff;
+/* :where = ไม่เพิ่มน้ำหนัก กฎด้านล่าง (เช่น ลดความโปร่ง = แผ่นทึบ) จึงยังทับได้ */
+:where([data-theme='dark']) :is(.clay, .clay-intro) {
+  --ink: #20233a;
+  --background: #1b2b33;
+  --foreground: #eef6f4;
+  --card: rgb(38 56 66 / 0.66);
+  --card-foreground: var(--foreground);
+  --muted: rgb(255 255 255 / 0.1);
+  --muted-foreground: #b4c6c8;
+  --border: rgb(255 255 255 / 0.18);
+  --primary: #ff8c70;
+  --secondary: #8f9dff;
+  --destructive: #ff8585;
+  --destructive-foreground: var(--ink);
+  --success: #6fdcab;
+  --ring: #b3bdff;
 
-    --clay-accent-text: #ffab95;
-    --clay-tone-1: #8a4536;
-    --clay-tone-2: #74591c;
-    --clay-tone-3: #414f97;
-    --clay-tone-4: #26674e;
-    --clay-blob-1: #8d4638;
-    --clay-blob-2: #6b5a26;
-    --clay-blob-3: #3f4d94;
-    --clay-raised: #344954;
-    --clay-solid: #22343d;
-    --clay-edge: rgb(255 255 255 / 0.18);
-    --clay-puff:
-      0 8px 16px rgb(0 0 0 / 0.35), inset -4px -5px 9px rgb(0 0 0 / 0.22),
-      inset 3px 4px 8px rgb(255 255 255 / 0.18);
-    --clay-puff-sm:
-      0 3px 7px rgb(0 0 0 / 0.3), inset -2px -3px 5px rgb(0 0 0 / 0.2),
-      inset 2px 2px 4px rgb(255 255 255 / 0.18);
-    --clay-pressed: 0 2px 4px rgb(0 0 0 / 0.3), inset 4px 5px 9px rgb(0 0 0 / 0.35);
-    --clay-well: inset 2px 3px 6px rgb(0 0 0 / 0.4), inset -1px -1px 2px rgb(255 255 255 / 0.1);
-  }
+  --clay-accent-text: #ffab95;
+  --clay-tone-1: #8a4536;
+  --clay-tone-2: #74591c;
+  --clay-tone-3: #414f97;
+  --clay-tone-4: #26674e;
+  --clay-blob-1: #8d4638;
+  --clay-blob-2: #6b5a26;
+  --clay-blob-3: #3f4d94;
+  --clay-raised: #344954;
+  --clay-solid: #22343d;
+  --clay-edge: rgb(255 255 255 / 0.18);
+  --clay-puff:
+    0 8px 16px rgb(0 0 0 / 0.35), inset -4px -5px 9px rgb(0 0 0 / 0.22),
+    inset 3px 4px 8px rgb(255 255 255 / 0.18);
+  --clay-puff-sm:
+    0 3px 7px rgb(0 0 0 / 0.3), inset -2px -3px 5px rgb(0 0 0 / 0.2),
+    inset 2px 2px 4px rgb(255 255 255 / 0.18);
+  --clay-pressed: 0 2px 4px rgb(0 0 0 / 0.3), inset 4px 5px 9px rgb(0 0 0 / 0.35);
+  --clay-well: inset 2px 3px 6px rgb(0 0 0 / 0.4), inset -1px -1px 2px rgb(255 255 255 / 0.1);
 }
 
 /* ดึงหน้าเกินขอบจอ (overscroll) แล้วยังเป็นสีเดียวกัน */
@@ -115,31 +126,38 @@ html:has(.clay) body {
 
 /* วงสีด้านหลัง ทำให้เห็นว่าแผ่นด้านหน้าเป็นกระจก (อยู่นิ่ง ไม่กินแบต) */
 .clay-backdrop {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  /* เผื่อด้านล่างให้ sticky ไม่ถูกดันขึ้นตอนเลื่อนสุดหน้า ทั้งตอนแถบ Safari ย่อและขยาย */
+  inset: 0 0 calc(-1 * var(--viewport-bleed) - (100lvh - 100svh));
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
 }
-.clay-backdrop > span {
+.clay-backdrop-view {
+  position: sticky;
+  top: calc(-1 * var(--viewport-bleed));
+  height: calc(100lvh + 2 * var(--viewport-bleed));
+  margin-top: calc(-1 * var(--viewport-bleed));
+  overflow: hidden;
+}
+.clay-backdrop-view > span {
   position: absolute;
   border-radius: 50%;
 }
-.clay-backdrop > span:nth-child(1) {
+.clay-backdrop-view > span:nth-child(1) {
   width: clamp(13rem, 30vw, 26rem);
   aspect-ratio: 1;
-  top: 5rem;
+  top: calc(var(--viewport-bleed) + 5rem);
   right: -4.5rem;
   background: var(--clay-blob-1);
 }
-.clay-backdrop > span:nth-child(2) {
+.clay-backdrop-view > span:nth-child(2) {
   width: clamp(14rem, 34vw, 30rem);
   aspect-ratio: 1;
-  bottom: -3rem;
+  bottom: calc(var(--viewport-bleed) - 3rem);
   left: -6rem;
   background: var(--clay-blob-3);
 }
-.clay-backdrop > span:nth-child(3) {
+.clay-backdrop-view > span:nth-child(3) {
   width: clamp(8rem, 18vw, 16rem);
   aspect-ratio: 1;
   top: 46%;
@@ -268,8 +286,11 @@ html:has(.clay) body {
 /* ---------- ฉากเปิดเกม (game-intro.tsx) ---------- */
 /* ไม่ใช้ .clay เพราะ .clay เปลี่ยนพื้นของทั้งหน้า แต่ข้างใต้ฉากเป็นหน้าเกมที่มีธีมของตัวเอง */
 .clay-intro {
-  position: fixed;
-  inset: 0;
+  /* ไม่ใช้ fixed ด้วยเหตุผลเดียวกับ --viewport-bleed ตำแหน่ง top ตามการเลื่อนหน้า (game-intro.tsx) */
+  position: absolute;
+  inset-inline: 0;
+  height: calc(100lvh + 2 * var(--viewport-bleed));
+  margin-top: calc(-1 * var(--viewport-bleed));
   z-index: 100;
   overflow: hidden;
   cursor: pointer;

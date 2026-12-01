@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ClayShell, Column } from '@/components/clay-shell';
+import { ThemeToggle } from '@/components/theme';
 import { gameTone, getGameClient } from '@/games';
 import { getRoomClient } from '@/lib/room-client';
 import { storage } from '@/lib/storage';
@@ -79,8 +80,11 @@ export default function PlayPage() {
   return (
     <ClayShell>
       <Column className="gap-6">
-        <header className="flex flex-col items-start gap-4">
-          {back}
+        <header className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-4">
+            {back}
+            <ThemeToggle />
+          </div>
           <Card className="w-full space-y-4">
             <div className="flex items-center gap-4">
               <span

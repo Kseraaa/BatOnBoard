@@ -2,12 +2,15 @@
 
 import { PixelIcon, prefersReducedMotion, runScene, SCENE_EASE, useScene } from '@batonboard/ui';
 import type { GameClient, GameIntroProps } from '@batonboard/ui';
-import { Component, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { gameTone } from '@/games';
 import { useLocale, useT } from '@/messages';
 
 type Scene = ComponentType<GameIntroProps>;
+
+/** จุดศูนย์กลางของวงที่คลุม/เผยจอ วัดจากขอบบนของจอจริง (overlay เริ่มเหนือจอเท่ากับ bleed) */
+const at = (y: string) => `at 50% calc(var(--viewport-bleed) + ${y})`;
 
 const COVER_MS = 420;
 const REVEAL_MS = 480;
@@ -91,6 +94,16 @@ export function GameIntroOverlay({
   const [reduced] = useState(prefersReducedMotion);
   const [stage, setStage] = useState<'cover' | 'scene' | 'reveal'>('cover');
 
+  // อยู่ตรงจอเสมอแม้หน้าเลื่อน (เช่น เปลี่ยนเป็นหน้าเกมแล้วเลื่อนกลับบนสุด)
+  useLayoutEffect(() => {
+    const follow = () => {
+      if (root.current) root.current.style.top = `${window.scrollY}px`;
+    };
+    follow();
+    window.addEventListener('scroll', follow, { passive: true });
+    return () => window.removeEventListener('scroll', follow);
+  }, []);
+
   useEffect(() => {
     if (stage === 'scene') return;
     if (reduced) {
@@ -103,7 +116,10 @@ export function GameIntroOverlay({
         ({ move }) =>
           move(
             fill.current,
-            [{ clipPath: 'circle(0% at 50% 92%)' }, { clipPath: 'circle(125% at 50% 92%)' }],
+            [
+              { clipPath: `circle(0% ${at('92svh')})` },
+              { clipPath: `circle(125% ${at('92svh')})` },
+            ],
             COVER_MS,
             { easing: 'ease-in' },
           ),
@@ -117,7 +133,7 @@ export function GameIntroOverlay({
       ({ move }) =>
         move(
           root.current,
-          [{ clipPath: 'circle(125% at 50% 36%)' }, { clipPath: 'circle(0% at 50% 36%)' }],
+          [{ clipPath: `circle(125% ${at('36svh')})` }, { clipPath: `circle(0% ${at('36svh')})` }],
           REVEAL_MS,
           { easing: 'cubic-bezier(0.6, 0, 0.3, 1)' },
         ),
@@ -161,26 +177,29 @@ export function GameIntroOverlay({
         className="absolute inset-0"
         style={{ background: custom?.background ?? 'var(--clay-ground)' }}
       />
-      {stage !== 'cover' && (
-        <div aria-hidden className="absolute inset-0">
-          <SceneBoundary onError={onFinish}>
-            {reduced ? (
-              <StillIntro game={game} onDone={onDone} />
-            ) : custom && Custom ? (
-              <Custom locale={locale} playerCount={playerCount} onDone={onDone} />
-            ) : (
-              <LoadingIntro game={game} onDone={onDone} />
-            )}
-          </SceneBoundary>
-        </div>
-      )}
-      <button
-        ref={skip}
-        type="button"
-        className="absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto min-h-12 w-fit px-6 text-sm outline-none focus-visible:underline"
-      >
-        {t.intro.skip}
-      </button>
+      {/* เฉพาะสีที่เลยขอบจอ ส่วนเนื้อหาของฉากอยู่ในจอพอดี */}
+      <div className="fixed inset-0">
+        {stage !== 'cover' && (
+          <div aria-hidden className="absolute inset-0">
+            <SceneBoundary onError={onFinish}>
+              {reduced ? (
+                <StillIntro game={game} onDone={onDone} />
+              ) : custom && Custom ? (
+                <Custom locale={locale} playerCount={playerCount} onDone={onDone} />
+              ) : (
+                <LoadingIntro game={game} onDone={onDone} />
+              )}
+            </SceneBoundary>
+          </div>
+        )}
+        <button
+          ref={skip}
+          type="button"
+          className="absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto min-h-12 w-fit px-6 text-sm outline-none focus-visible:underline"
+        >
+          {t.intro.skip}
+        </button>
+      </div>
     </div>
   );
 }

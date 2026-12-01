@@ -73,6 +73,9 @@ export const en: Messages = {
     almost: 'Almost there…',
     ready: 'Ready!',
   },
+  theme: {
+    toggle: 'Switch between dark and light',
+  },
   modes: {
     'in-app': 'On screen',
     together: 'Talk it out',

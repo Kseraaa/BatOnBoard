@@ -170,9 +170,11 @@ export function startFlow(host: HTMLElement, options: FlowOptions): (() => void)
   }
 
   function moveTo(x: number, y: number) {
-    const side = Math.min(window.innerWidth, window.innerHeight);
-    const nextX = (x * 2 - window.innerWidth) / side;
-    const nextY = (window.innerHeight - y * 2) / side;
+    // พื้นหลังสูงกว่าจอ (--viewport-bleed) จึงต้องคิดตำแหน่งจากตัวมันเอง ไม่ใช่จากขนาดจอ
+    const rect = host.getBoundingClientRect();
+    const side = Math.min(rect.width, rect.height);
+    const nextX = ((x - rect.left) * 2 - rect.width) / side;
+    const nextY = (rect.height - (y - rect.top) * 2) / side;
     swirlTarget = Math.min(
       SWIRL_MAX,
       swirlTarget + Math.hypot(nextX - targetX, nextY - targetY) * SWIRL_GAIN,

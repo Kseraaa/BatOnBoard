@@ -10,10 +10,12 @@ export function ClayShell({ flow = false, children }: { flow?: boolean; children
   return (
     <div className="clay">
       <div aria-hidden className="clay-backdrop">
-        <span />
-        <span />
-        <span />
-        {flow && <FlowBackdrop />}
+        <div className="clay-backdrop-view">
+          <span />
+          <span />
+          <span />
+          {flow && <FlowBackdrop />}
+        </div>
       </div>
       {children}
     </div>

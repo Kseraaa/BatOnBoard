@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ClayShell } from '@/components/clay-shell';
+import { ThemeToggle } from '@/components/theme';
 import { gameClients, gameTone } from '@/games';
 import { useLocale, useT } from '@/messages';
 
@@ -73,9 +74,16 @@ export default function LandingPage() {
             />
             {t.appName}
           </Link>
-          <a href="#join" className="py-2 text-sm underline underline-offset-4">
-            {t.landing.haveCode}
-          </a>
+          <div className="flex items-center gap-3">
+            {/* จอแคบมากไม่มีที่พอ ช่องใส่รหัสอยู่ในหน้านี้อยู่แล้ว */}
+            <a
+              href="#join"
+              className="hidden py-2 text-sm underline underline-offset-4 min-[380px]:inline"
+            >
+              {t.landing.haveCode}
+            </a>
+            <ThemeToggle />
+          </div>
         </header>
 
         <div className="grid gap-4 pb-10 pt-2 md:grid-cols-5">

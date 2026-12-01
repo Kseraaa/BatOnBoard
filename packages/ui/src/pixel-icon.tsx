@@ -5,7 +5,10 @@ export interface PixelIconProps extends SVGAttributes<SVGSVGElement> {
   rows: readonly string[];
 }
 
-/** วาด pixel art เป็น SVG สี currentColor — แต่ละช่องเว้นขอบบาง ๆ ให้เห็นเป็นตาราง */
+/**
+ * วาด pixel art เป็น SVG สี currentColor
+ * ช่องชิดกัน ไม่เว้นเส้นตาราง เพราะเส้นที่บางกว่า 1 พิกเซลจอจะหนาบางไม่เท่ากันหรือหายไปบางเส้น (เจอบน iPhone)
+ */
 export function PixelIcon({ rows, ...props }: PixelIconProps) {
   const width = Math.max(0, ...rows.map((r) => r.length));
   return (
@@ -18,9 +21,7 @@ export function PixelIcon({ rows, ...props }: PixelIconProps) {
     >
       {rows.flatMap((row, y) =>
         [...row].map((c, x) =>
-          c === '#' ? (
-            <rect key={`${x}-${y}`} x={x + 0.06} y={y + 0.06} width={0.88} height={0.88} />
-          ) : null,
+          c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} /> : null,
         ),
       )}
     </svg>

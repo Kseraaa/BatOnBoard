@@ -75,6 +75,9 @@ export const th = {
     almost: 'อีกนิดเดียว…',
     ready: 'พร้อมแล้ว!',
   },
+  theme: {
+    toggle: 'สลับโทนมืด/สว่าง',
+  },
   modes: {
     'in-app': 'เล่นบนจอ',
     together: 'ต้องคุยกัน',

@@ -6,6 +6,7 @@ import type { GameClient } from '@batonboard/ui';
 import { useEffect, useState } from 'react';
 import { getRoomClient } from '@/lib/room-client';
 import { errorText, useLocale, useT } from '@/messages';
+import { ThemeToggle } from './theme';
 
 interface LobbyProps {
   room: RoomStateMessage;
@@ -78,7 +79,8 @@ export function Lobby({ room, me, game, onLeave }: LobbyProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <header className="clay-glass px-4 py-5 text-center">
+      <header className="clay-glass relative px-4 py-5 text-center">
+        <ThemeToggle className="absolute top-3 right-3" />
         <p className="text-sm text-muted-foreground">{gameName}</p>
         <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">{t.room.code}</p>
         <p data-testid="room-code" className="font-mono text-5xl font-bold tracking-[0.2em]">
