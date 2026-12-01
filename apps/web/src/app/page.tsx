@@ -11,21 +11,6 @@ import { ClayShell } from '@/components/clay-shell';
 import { gameClients, gameTone } from '@/games';
 import { useLocale, useT } from '@/messages';
 
-const LOGO = [
-  '############',
-  '#..........#',
-  '#.##....##.#',
-  '#.##....##.#',
-  '#..........#',
-  '#....##....#',
-  '#....##....#',
-  '#..........#',
-  '#.##....##.#',
-  '#.##....##.#',
-  '#..........#',
-  '############',
-];
-
 const SOON = [
   '..#####..',
   '.##...##.',
@@ -77,13 +62,15 @@ export default function LandingPage() {
       <div className="mx-auto max-w-5xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
         <header className="flex items-center justify-between gap-4 py-4">
           <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold">
-            <span
-              data-tone={2}
-              data-size="sm"
-              className="clay-tile grid size-11 place-items-center"
-            >
-              <PixelIcon rows={LOGO} className="size-6" />
-            </span>
+            {/* มาสคอต (ชื่อเว็บอยู่ข้าง ๆ แล้ว จึงไม่ต้องมี alt) */}
+            <img
+              src="/brand/logo.webp"
+              alt=""
+              width={64}
+              height={64}
+              // มุมมนนิดเดียว จะได้เห็นทั้งภาพ
+              className="clay-tile size-16 [--tile-radius:0.625rem]"
+            />
             {t.appName}
           </Link>
           <a href="#join" className="py-2 text-sm underline underline-offset-4">

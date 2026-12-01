@@ -223,10 +223,6 @@ html:has(.clay) body {
     transform 0.15s,
     box-shadow 0.15s;
 }
-.clay .clay-tile[data-size='sm'] {
-  border-radius: 0.875rem;
-  box-shadow: var(--clay-puff-sm);
-}
 .clay [data-slot='button']:not([data-variant='ghost']):active,
 .clay a.clay-tile:active {
   transform: scale(0.97);
